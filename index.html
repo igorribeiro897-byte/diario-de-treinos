@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diário de treinos</title>
-<meta name="claude:search" content="App para registrar treinos e acompanhar a evolução do corpo. Cadastre modalidades como musculação, yoga, crossfit e corrida, registre cada sessão com duração e atividades, defina metas semanais ou de medidas e anote peso e circunferências. A tela inicial mostra gráficos de minutos por semana, evolução das medidas e progresso das metas, num visual esportivo vermelho e branco. Uma aba guarda os dados do Apple Watch (anéis de movimento, exercício e em pé, passos, FC em repouso, VO2 máx. e sono com fases REM, essencial e profundo, além de frequência cardíaca: mínima, média, máxima, caminhando, variabilidade, recuperação e zonas nos treinos), digitados ou importados de CSV. Parecido com um diário de academia ou rastreador fitness; os dados ficam no navegador.">
+<meta name="claude:search" content="App para registrar treinos e acompanhar a evolução do corpo. Cadastre modalidades como musculação, yoga, crossfit e corrida, registre cada sessão com duração e atividades, defina metas semanais ou de medidas e anote peso e circunferências. A tela inicial mostra gráficos de minutos por semana, evolução das medidas e progresso das metas, num visual esportivo vermelho e branco. Uma aba guarda os dados do Apple Watch (anéis de movimento, exercício e em pé, passos, FC em repouso, VO2 máx. e sono com fases REM, essencial e profundo, além de calorias ativas, em repouso e totais e frequência cardíaca: mínima, média, máxima, caminhando, variabilidade, recuperação e zonas nos treinos), digitados ou importados de CSV. Parecido com um diário de academia ou rastreador fitness; os dados ficam no navegador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -237,6 +237,19 @@ main{padding-bottom:72px}
     </div>
   </div>
   <div style="margin-top:40px">
+    <h2>Calorias</h2>
+    <p class="sub" style="margin-top:-6px">Ativas são as do anel de Movimento; em repouso é o que o corpo gasta parado. No app Fitness, toque no anel de Movimento; no app Saúde, veja Energia ativa e Energia em repouso.</p>
+    <div class="wgrid" style="margin-top:0">
+      <div class="figs wf" id="kFigs" style="margin:0"></div>
+      <div>
+        <h3>Gasto diário nos últimos 30 dias</h3>
+        <span class="key"><span><i style="background:#fa114f"></i>Ativas</span><span><i style="background:#f4a7b9"></i>Em repouso</span><span><i style="background:var(--ink);height:3px;vertical-align:3px"></i>Em treinos registrados</span></span>
+        <svg class="ch tall" data-chart="kcal" role="img" aria-label="Calorias por dia, ativas e em repouso, nos últimos 30 dias"></svg>
+        <p id="kInfo" class="sub" style="margin:6px 0 0;font-size:14px"></p>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:40px">
     <h2>Frequência cardíaca</h2>
     <p class="sub" style="margin-top:-6px">No app Saúde, em Coração: frequência cardíaca, em repouso, média caminhando, variabilidade e recuperação. As zonas de cada treino aparecem no resumo do treino, no app Fitness.</p>
     <div class="wgrid" style="margin-top:0">
@@ -355,6 +368,7 @@ function sessHRSample(dur,esf,x){
   const hi=Math.max(0,(esf-5)/5),z5=Math.round(dur*hi*.12),z4=Math.round(dur*(.06+hi*.22)),z3=Math.round(dur*(.18+x*.1)),z2=Math.round(dur*.3),z1=Math.max(0,dur-z2-z3-z4-z5);
   return{fcMax:Math.round(140+esf*6+x*8),z:[z1,z2,z3,z4,z5]};
 }
+function addKcal(arr){let s=17;for(const w of arr){s=(s*16807)%2147483647;w.kcalRep=Math.round(1690+s/2147483647*90)}}
 function addHR(arr,sess){
   let s=13;const r=()=>(s=(s*16807)%2147483647)/2147483647,n=arr.length;
   arr.forEach((w,i)=>{const ex=sess.filter(x=>x.data===w.data),hard=ex.length?Math.max(...ex.map(x=>x.fcMax||150)):0,fcr=w.fcr||62;
@@ -369,6 +383,7 @@ function seedWatch(sess){
       passos,dist:+(passos*.00074).toFixed(1),fcr:Math.round(63-(44-i)*.09+r()*2.5),vo2:i%5?null:+(40.6+(44-i)*.045+r()*.3).toFixed(1)});}
   addSleep(out);
   addHR(out,sess);
+  addKcal(out);
   return out;
 }
 function addSleep(arr){
@@ -386,6 +401,7 @@ if(!Array.isArray(S.watch))S.watch=S.exemplo?seedWatch(S.sess):[];
 if(S.exemplo&&S.watch.length&&!S.watch.some(w=>w.sono!=null))addSleep(S.watch);
 if(S.exemplo&&!S.sess.some(x=>x.z)){let s=3;for(const x of S.sess){s=(s*16807)%2147483647;Object.assign(x,sessHRSample(+x.dur||45,x.esf||6,s/2147483647))}}
 if(S.exemplo&&S.watch.length&&!S.watch.some(w=>w.fcMed!=null))addHR(S.watch.sort((a,b)=>a.data.localeCompare(b.data)),S.sess);
+if(S.exemplo&&S.watch.length&&!S.watch.some(w=>w.kcalRep!=null))addKcal(S.watch);
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));storeOk=true}catch(e){storeOk=false}};
 save();
 
@@ -547,19 +563,20 @@ function lineChart(svg,pts,un,g,none){
   h+=`<text x="${L}" y="${H-6}">${fd(pts[0].d)}</text>`+(pts.length>1?`<text x="${W-R}" y="${H-6}" text-anchor="end">${fd(lp.d)}</text>`:'');
   svg.innerHTML=h;
 }
-function draw(){const F={weeks:drawWeeks,med:drawLine,med2:drawLine,wbars:drawWBars,wline:drawWLine,sleep:drawSleep,hr:drawHR};document.querySelectorAll('svg[data-chart]').forEach(s=>{if(!s.closest('section').hidden)F[s.dataset.chart](s)})}
+function draw(){const F={weeks:drawWeeks,med:drawLine,med2:drawLine,wbars:drawWBars,wline:drawWLine,sleep:drawSleep,hr:drawHR,kcal:drawKcal};document.querySelectorAll('svg[data-chart]').forEach(s=>{if(!s.closest('section').hidden)F[s.dataset.chart](s)})}
 const chartRO=new ResizeObserver(()=>draw());chartRO.observe($('main'));
 $('chWeeks').addEventListener('click',e=>{const g=e.target.closest('g[data-w]');if(g){selWeek=g.dataset.w;drawWeeks($('chWeeks'))}});
 
 /* ---------- apple watch ---------- */
 const RING=[['mov','Movimento','kcal','#fa114f'],['exe','Exercício','min','#92e82a'],['pe','Em pé','h','#1eeaef']];
-const WF=['mov','movMeta','exe','exeMeta','pe','peMeta','passos','dist','fcr','vo2','fcMin','fcMed','fcMax','fcCam','vfc','recup'];
+const WF=['kcalRep','mov','movMeta','exe','exeMeta','pe','peMeta','passos','dist','fcr','vo2','fcMin','fcMed','fcMax','fcCam','vfc','recup'];
 const SF=[['sono','Total dormido'],['sonoMeta','Meta de sono'],['profundo','Profundo'],['essencial','Essencial'],['rem','REM'],['acordado','Acordado']];
 const TF=[['deitar','Hora de dormir'],['acordar','Hora de acordar']];
 const STAGES=[['profundo','Profundo','#3634a3'],['essencial','Essencial','#0a84ff'],['rem','REM','#5ac8fa'],['acordado','Acordado','#ff8a5c']];
 const sleepTot=w=>has(w.sono)?+w.sono:(['profundo','essencial','rem'].some(k=>has(w[k]))?['profundo','essencial','rem'].reduce((a,k)=>a+(+w[k]||0),0):null);
-const wval=(w,k)=>k==='sono'?(sleepTot(w)==null?null:sleepTot(w)/60):has(w[k])?+w[k]:null;
-const WK=[['passos','Passos','passos',0],['dist','Distância','km',1],['fcr','FC em repouso','bpm',0],['vo2','VO₂ máx.','mL/kg·min',1],['mov','Movimento','kcal',0],['exe','Exercício','min',0],['pe','Em pé','h',0],['sono','Sono','h',1],['fcMed','FC média do dia','bpm',0],['fcMin','FC mínima','bpm',0],['fcMax','FC máxima','bpm',0],['fcCam','FC caminhando','bpm',0],['vfc','Variabilidade da FC','ms',0],['recup','Recuperação cardíaca','bpm',0]];
+const kTot=w=>has(w.mov)&&has(w.kcalRep)?+w.mov+ +w.kcalRep:null;
+const wval=(w,k)=>k==='kcalTot'?kTot(w):k==='sono'?(sleepTot(w)==null?null:sleepTot(w)/60):has(w[k])?+w[k]:null;
+const WK=[['passos','Passos','passos',0],['dist','Distância','km',1],['fcr','FC em repouso','bpm',0],['vo2','VO₂ máx.','mL/kg·min',1],['mov','Movimento','kcal',0],['exe','Exercício','min',0],['pe','Em pé','h',0],['sono','Sono','h',1],['fcMed','FC média do dia','bpm',0],['fcMin','FC mínima','bpm',0],['fcMax','FC máxima','bpm',0],['fcCam','FC caminhando','bpm',0],['vfc','Variabilidade da FC','ms',0],['recup','Recuperação cardíaca','bpm',0],['kcalRep','Calorias em repouso','kcal',0],['kcalTot','Calorias totais','kcal',0]];
 let wSel=null;
 const has=v=>v!=null&&v!==''&&!isNaN(v);
 const closed=(w,k)=>has(w[k])&&has(w[k+'Meta'])&&+w[k+'Meta']>0&&+w[k]>=+w[k+'Meta'];
@@ -577,7 +594,7 @@ function ringCardHTML(){
   const i=Math.max(0,W.findIndex(x=>x.data===wSel)),w=W[i];
   return `<div class="rnav"><button class="ic" data-a="wprev" data-d="${esc(w.data)}" aria-label="Dia anterior"${W[i+1]?'':' disabled'}>‹</button><b>${i===0&&w.data===today()?'Hoje':fdw(w.data)}</b><button class="ic" data-a="wnext" data-d="${esc(w.data)}" aria-label="Próximo dia"${i>0?'':' disabled'}>›</button></div>
   <div class="rbody">${ringsSVG(w,170)}<ul>${RING.map(([k,n,u,col])=>`<li><span style="color:${col}">${n}</span><strong>${has(w[k])?fn(w[k],0):'—'}<small>/ ${has(w[k+'Meta'])?fn(w[k+'Meta'],0):'—'} ${u}</small></strong></li>`).join('')}</ul></div>
-  <div class="rx">${[['Passos',w.passos,0,''],['Distância',w.dist,1,' km'],['FC em repouso',w.fcr,0,' bpm'],['VO₂ máx.',w.vo2,1,'']].map(([l,v,dg,u])=>`<span>${l}<b>${has(v)?fn(v,dg)+u:'—'}</b></span>`).join('')}<span>FC do dia<b>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0)+' bpm':has(w.fcMed)?fn(w.fcMed,0)+' bpm':'—'}</b></span><span>Variabilidade<b>${has(w.vfc)?fn(w.vfc,0)+' ms':'—'}</b></span><span>Sono<b>${sleepTot(w)==null?'—':fhm(sleepTot(w))}</b></span><span>Dormiu – acordou<b>${w.deitar&&w.acordar?esc(w.deitar)+' – '+esc(w.acordar):'—'}</b></span></div>
+  <div class="rx">${[['Passos',w.passos,0,''],['Distância',w.dist,1,' km'],['FC em repouso',w.fcr,0,' bpm'],['VO₂ máx.',w.vo2,1,'']].map(([l,v,dg,u])=>`<span>${l}<b>${has(v)?fn(v,dg)+u:'—'}</b></span>`).join('')}<span>Calorias totais<b>${kTot(w)==null?'—':fn(kTot(w),0)+' kcal'}</b></span><span>FC do dia<b>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0)+' bpm':has(w.fcMed)?fn(w.fcMed,0)+' bpm':'—'}</b></span><span>Variabilidade<b>${has(w.vfc)?fn(w.vfc,0)+' ms':'—'}</b></span><span>Sono<b>${sleepTot(w)==null?'—':fhm(sleepTot(w))}</b></span><span>Dormiu – acordou<b>${w.deitar&&w.acordar?esc(w.deitar)+' – '+esc(w.acordar):'—'}</b></span></div>
   <button class="sm" data-a="edit-watch" data-id="${esc(w.id)}">Editar este dia</button>`;
 }
 function wFigsHTML(){
@@ -601,12 +618,12 @@ function renderWatch(){
   $('wFigs').innerHTML=$('wFigsHome').innerHTML=wFigsHTML();
   $('selW').innerHTML=WK.map(([k,n,u])=>`<option value="${k}"${S.ui.wk===k?' selected':''}>${n} (${u})</option>`).join('');
   const W=sortD(S.watch),max=120;
-  $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}</td>${[['mov',0],['exe',0],['pe',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
+  $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Calorias totais</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}</td>${[['mov',0],['exe',0],['pe',0],['_kt',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_kt'?`<td>${kTot(w)==null?'':fn(kTot(w),0)}</td>`:k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
   $('tWatchMore').textContent=W.length>max?`Mostrando os ${max} dias mais recentes de ${W.length}.`:W.length?'● = três anéis fechados':'';
   const [k,,un,dg]=WK.find(x=>x[0]===S.ui.wk)||WK[0],pts=S.watch.filter(w=>wval(w,k)!=null).sort((a,b)=>a.data.localeCompare(b.data));
   const dv=pts.length>1?wval(pts[pts.length-1],k)-wval(pts[0],k):0;
   $('wDelta').textContent=pts.length>1?(k==='sono'?`${dv>0?'+':'−'}${fhm(Math.abs(dv*60))}`:`${dv>0?'+':'−'}${fn(Math.abs(dv),dg)} ${un}`)+` desde ${fd(pts[0].data)}`:'';
-  renderSleep();renderHR();
+  renderSleep();renderHR();renderKcal();
   draw();
 }
 function drawWBars(svg){
@@ -623,6 +640,40 @@ function drawWBars(svg){
     h+=`<circle cx="${x+bw/2}" cy="${H-B+12}" r="${Math.min(4,cw/3)}" fill="${closed3(w)?'var(--ok)':'var(--line)'}"/>`;});
   if(meta)h+=`<line x1="${L}" x2="${W-R}" y1="${y(meta)}" y2="${y(meta)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${L+4}" y="${y(meta)-6}" style="fill:var(--ink);font-weight:600">meta ${fn(meta,0)} kcal</text>`;
   h+=`<text x="${L}" y="${H-4}">${fd(days[0])}</text><text x="${L+cw*14.5}" y="${H-4}" text-anchor="middle">${fd(days[15])}</text><text x="${W-R}" y="${H-4}" text-anchor="end">hoje</text>`;
+  svg.innerHTML=h;
+}
+function renderKcal(){
+  const t=today(),W=S.watch,l7=W.filter(w=>w.data>addD(t,-7)),avg=(l,f)=>{const v=l.map(f).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+  const sum=(l,f)=>{const v=l.map(f).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null};
+  const s7=S.sess.filter(x=>x.data>addD(t,-7)&&has(x.kcal)),tk=s7.reduce((a,x)=>a+ +x.kcal,0),act7=sum(l7,w=>has(w.mov)?+w.mov:null);
+  const top=W.filter(w=>w.data>addD(t,-30)&&kTot(w)!=null).sort((a,b)=>kTot(b)-kTot(a))[0];
+  const k=v=>v==null?'—':fn(v,0);
+  $('kFigs').innerHTML=[
+    ['Ativas',k(avg(l7,w=>has(w.mov)?+w.mov:null)),'kcal por dia · média 7 dias'],
+    ['Em repouso',k(avg(l7,w=>has(w.kcalRep)?+w.kcalRep:null)),'kcal por dia · média 7 dias'],
+    ['Total por dia',k(avg(l7,kTot)),'kcal · média 7 dias'],
+    ['Total na semana',k(sum(l7,kTot)),'kcal nos últimos 7 dias'],
+    ['Em treinos',s7.length?k(tk):'—',s7.length?`kcal em ${s7.length} ${s7.length==1?'treino':'treinos'} · 7 dias${act7?` · ${fn(Math.min(100,tk/act7*100),0)}% das ativas`:''}`:'anote as calorias ao registrar treinos'],
+    ['Maior gasto do mês',top?k(kTot(top)):'—',top?`kcal · ${fd(top.data)}`:'']
+  ].map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+  const last=sortD(W.filter(w=>has(w.mov)||has(w.kcalRep)))[0];
+  $('kInfo').textContent=last?`${fdw(last.data)}: `+[has(last.mov)&&`${fn(last.mov,0)} ativas`,has(last.kcalRep)&&`${fn(last.kcalRep,0)} em repouso`,kTot(last)!=null&&`${fn(kTot(last),0)} no total`].filter(Boolean).join(' · ')+' kcal':'Nenhum dado de calorias ainda.';
+}
+function drawKcal(svg){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const t=today(),days=Array.from({length:30},(_,i)=>addD(t,i-29)),by=Object.fromEntries(S.watch.map(w=>[w.data,w]));
+  const tr=d=>S.sess.filter(x=>x.data===d&&has(x.kcal)).reduce((a,x)=>a+ +x.kcal,0);
+  const tots=days.map(d=>{const w=by[d];return w?(+w.kcalRep||0)+(+w.mov||0):0});
+  const max=Math.max(...tots);if(!max){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Sem dados de calorias nos últimos 30 dias</text>`;return}
+  let st=500;for(const x of[250,500,1000])if(max/x<=5){st=x;break}
+  const top=Math.ceil(max/st)*st,L=48,R=8,T=12,B=26,cw=(W-L-R)/30,bw=Math.max(3,cw*.68),y=v=>T+(H-T-B)*(1-v/top);
+  let h='';
+  for(let v=0;v<=top;v+=st)h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${fn(v,0)}</text>`;
+  days.forEach((d,i)=>{const w=by[d],x=L+cw*i+(cw-bw)/2;if(!w)return;const rp=+w.kcalRep||0,ac=+w.mov||0,tk=tr(d);
+    if(rp)h+=`<rect x="${x}" y="${y(rp)}" width="${bw}" height="${Math.max(0,y(0)-y(rp))}" fill="#f4a7b9"><title>${fdw(d)} · em repouso ${fn(rp,0)} kcal</title></rect>`;
+    if(ac)h+=`<rect x="${x}" y="${y(rp+ac)}" width="${bw}" height="${Math.max(0,y(rp)-y(rp+ac)-1)}" rx="2" fill="#fa114f"><title>${fdw(d)} · ativas ${fn(ac,0)} kcal${tk?` (${fn(tk,0)} em treinos)`:''}</title></rect>`;
+    if(tk&&ac)h+=`<line x1="${x}" x2="${x+bw}" y1="${y(rp+Math.min(tk,ac))}" y2="${y(rp+Math.min(tk,ac))}" stroke="var(--ink)" stroke-width="2.5"/>`;});
+  h+=`<text x="${L}" y="${H-6}">${fd(days[0])}</text><text x="${L+cw*15.5}" y="${H-6}" text-anchor="middle">${fd(days[15])}</text><text x="${W-R}" y="${H-6}" text-anchor="end">hoje</text>`;
   svg.innerHTML=h;
 }
 function renderHR(){
@@ -710,19 +761,19 @@ function importCSV(txt){
   const dl=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
   const split=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===dl&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
   const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-  const MAP=[['data',/^(data|date|dia|day)/],['skip',/(in bed|na cama|em cama|inbed)/],['deitar',/(deitar|bedtime|hora de dormir|sleep start|inicio do sono)/],['acordar',/(hora de acordar|wake time|wake up|sleep end|fim do sono)/],['rem',/\brem\b/],['profundo',/(deep|profundo)/],['essencial',/(core|essencial)/],['acordado',/(awake|acordado)/],['sonoMeta',/((sono|sleep).*(meta|goal)|(meta|goal).*(sono|sleep))/],['sono',/(sono|sleep|asleep|dormi)/],['vfc',/(variabilidade|variability|hrv)/],['fcCam',/(caminhando|walking heart|walking hr|walking average)/],['recup',/(recuperacao|recovery)/],['skip',/(energia em repouso|resting energy|basal)/],['fcr',/((fc|frequencia cardiaca|heart rate|\bhr\b).*(repouso|resting)|(repouso|resting) (heart|hr|fc)|^(repouso|resting)$)/],['fcMin',/(heart rate|frequencia cardiaca|\bfc\b|\bhr\b).*\b(min|minima|minimo)\b/],['fcMax',/(heart rate|frequencia cardiaca|\bfc\b|\bhr\b).*\b(max|maxima|maximo)\b/],['fcMed',/(heart rate|frequencia cardiaca|\bfc\b)/],['vo2',/vo2/],['mov',/(movimento|move|active energy|energia ativa|calorias ativas|active calories)/],['exe',/(exercicio|exercise)/],['pe',/(em pe|stand)/],['passos',/(passos|steps|step count)/],['dist',/(distancia|distance)/]];
+  const MAP=[['data',/^(data|date|dia|day)/],['skip',/(in bed|na cama|em cama|inbed)/],['deitar',/(deitar|bedtime|hora de dormir|sleep start|inicio do sono)/],['acordar',/(hora de acordar|wake time|wake up|sleep end|fim do sono)/],['rem',/\brem\b/],['profundo',/(deep|profundo)/],['essencial',/(core|essencial)/],['acordado',/(awake|acordado)/],['sonoMeta',/((sono|sleep).*(meta|goal)|(meta|goal).*(sono|sleep))/],['sono',/(sono|sleep|asleep|dormi)/],['vfc',/(variabilidade|variability|hrv)/],['fcCam',/(caminhando|walking heart|walking hr|walking average)/],['recup',/(recuperacao|recovery)/],['kcalRep',/(energia em repouso|resting energy|basal|calorias em repouso)/],['kcalTot',/(total energy|energia total|calorias totais|total calories)/],['fcr',/((fc|frequencia cardiaca|heart rate|\bhr\b).*(repouso|resting)|(repouso|resting) (heart|hr|fc)|^(repouso|resting)$)/],['fcMin',/(heart rate|frequencia cardiaca|\bfc\b|\bhr\b).*\b(min|minima|minimo)\b/],['fcMax',/(heart rate|frequencia cardiaca|\bfc\b|\bhr\b).*\b(max|maxima|maximo)\b/],['fcMed',/(heart rate|frequencia cardiaca|\bfc\b)/],['vo2',/vo2/],['mov',/(movimento|move|active energy|energia ativa|calorias ativas|active calories)/],['exe',/(exercicio|exercise)/],['pe',/(em pe|stand)/],['passos',/(passos|steps|step count)/],['dist',/(distancia|distance)/]];
   const hdr=split(lines[0]),units=hdr.map(h=>/\bmin/i.test(h)?'min':/(\(|\b)(h|hr|hrs|hours|horas)(\)|\b)/i.test(h)?'h':'');
   const cols=hdr.map(hd=>{const h=norm(hd),m=MAP.find(([,re])=>re.test(h));if(!m||m[0]==='skip')return null;return m[0]!=='data'&&/(meta|goal)/.test(h)&&['mov','exe','pe'].includes(m[0])?m[0]+'Meta':m[0]});
   if(!cols.includes('data'))return 'Não encontrei a coluna de data na primeira linha.';
   if(cols.filter(c=>c&&c!=='data').length===0)return 'Não reconheci nenhuma coluna de dados (Movimento, Passos, FC em repouso…).';
   const num=(x,c)=>{x=String(x).replace(/[^\d,.\-]/g,'');if(!x)return null;if(c==='passos'||(dl===';'&&/^\d{1,3}(\.\d{3})+$/.test(x)))x=x.replace(/[.,]/g,'');if(x.includes(',')&&x.includes('.'))x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');else x=x.replace(',','.');const n=parseFloat(x);return isNaN(n)?null:n};
   const dt=x=>{let m=/(\d{4})-(\d{1,2})-(\d{1,2})/.exec(x);if(m)return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x);return m?`${m[3]}-${pad(+m[2])}-${pad(+m[1])}`:null};
-  const SUM=['mov','exe','pe','passos','dist','sono','profundo','essencial','rem','acordado'],DUR=SF.map(x=>x[0]),acc={};
+  const SUM=['kcalRep','kcalTot','mov','exe','pe','passos','dist','sono','profundo','essencial','rem','acordado'],DUR=SF.map(x=>x[0]),acc={};
   for(const l of lines.slice(1)){const v=split(l),d=dt(v[cols.indexOf('data')]||'');if(!d)continue;const o=acc[d]=acc[d]||{};
     cols.forEach((c,i)=>{if(!c||c==='data')return;if(c==='deitar'||c==='acordar'){const tm=parseTime(v[i]);if(tm)o[c]=tm;return}const n=DUR.includes(c)?parseDur(v[i],units[i]||(String(v[i]).includes(':')?'':'h')):num(v[i]??'',c);if(n==null)return;if(o[c]!=null&&c==='fcMin')o[c]=Math.min(o[c],n);else if(o[c]!=null&&c==='fcMax')o[c]=Math.max(o[c],n);else if(['fcMed','fcCam','vfc','fcr'].includes(c)){o._n=o._n||{};const k=o._n[c]=(o._n[c]||0)+1;o[c]=o[c]==null?n:o[c]+(n-o[c])/k}else o[c]=SUM.includes(c)&&o[c]!=null?o[c]+n:n});}
   const ds=Object.keys(acc);if(!ds.length)return 'Não encontrei datas válidas (use AAAA-MM-DD ou DD/MM/AAAA).';
   const lm=sortD(S.watch)[0]||{movMeta:500,exeMeta:30,peMeta:12,sonoMeta:450};let novos=0;
-  for(const d of ds){const o=acc[d];delete o._n;for(const k of['dist'])if(o[k]!=null)o[k]=+o[k].toFixed(2);for(const k of['fcMed','fcCam','vfc','fcr'])if(o[k]!=null)o[k]=Math.round(o[k]);
+  for(const d of ds){const o=acc[d];delete o._n;if(o.kcalTot!=null){if(o.kcalRep==null&&o.mov!=null)o.kcalRep=Math.round(o.kcalTot-o.mov);delete o.kcalTot}for(const k of['dist'])if(o[k]!=null)o[k]=+o[k].toFixed(2);for(const k of['fcMed','fcCam','vfc','fcr'])if(o[k]!=null)o[k]=Math.round(o[k]);
     let w=S.watch.find(x=>x.data===d);if(!w){w={id:uid(),data:d,movMeta:lm.movMeta,exeMeta:lm.exeMeta,peMeta:lm.peMeta,sonoMeta:lm.sonoMeta??450};S.watch.push(w);novos++}
     Object.assign(w,o);}
   wSel=[...ds].sort().pop();
@@ -776,6 +827,9 @@ function open(kind,id){
     <label>Data<input type="date" id="wData" value="${esc(w.data)}" max="${today()}"></label>
     <div class="f2">${f('mov','Movimento (kcal)')}${f('movMeta','Meta de movimento')}${f('exe','Exercício (min)')}${f('exeMeta','Meta de exercício')}${f('pe','Em pé (horas)')}${f('peMeta','Meta em pé')}</div>
     <div class="f2">${f('passos','Passos')}${f('dist','Distância (km)')}${f('vo2','VO₂ máx. (mL/kg·min)')}</div>
+    <p class="f2h">Calorias</p>
+    <div class="f2">${f('kcalRep','Em repouso (kcal)')}</div>
+    <p class="sub" style="margin:0">As calorias ativas são as de Movimento, acima. O total do dia é a soma das duas.</p>
     <p class="f2h">Frequência cardíaca</p>
     <div class="f2">${f('fcr','Em repouso (bpm)')}${f('fcMed','Média do dia (bpm)')}${f('fcMin','Mínima (bpm)')}${f('fcMax','Máxima (bpm)')}${f('fcCam','Média caminhando (bpm)')}${f('vfc','Variabilidade (ms)')}${f('recup','Recuperação (bpm em 1 min)')}</div>
     <p class="f2h">Sono da noite anterior</p>
@@ -785,7 +839,7 @@ function open(kind,id){
     <p class="sub" style="margin:0">Se o dia já tiver sido anotado, os números são atualizados.</p>`;
   }else if(kind==='wimp'){
     h=`<h2 style="margin:0">Importar dados do Apple Watch</h2>
-    <p class="hint">Use um CSV com uma linha por dia — por exemplo, exportado por um app como o Health Auto Export, ou uma planilha sua. A primeira linha deve ter os nomes das colunas; reconheço nomes em português ou inglês: <code>Data, Movimento, Exercício, Em pé, Passos, Distância, FC em repouso, VO2 máx</code> (ou <code>Date, Active Energy, Exercise Time, Stand Hours, Step Count, Distance, Resting Heart Rate, VO2 Max</code>). Para o sono: <code>Sono, REM, Essencial, Profundo, Acordado, Hora de dormir, Hora de acordar</code> (ou <code>Sleep Analysis [Asleep/REM/Core/Deep/Awake]</code>), em horas, h:mm ou minutos (se o cabeçalho disser min). Para o coração: <code>FC em repouso, FC mínima, FC média, FC máxima, FC caminhando, Variabilidade, Recuperação</code> (ou <code>Heart Rate [Min/Avg/Max], Walking Heart Rate Average, Heart Rate Variability, Cardio Recovery</code>). Distância em km. Linhas do mesmo dia são somadas.</p>
+    <p class="hint">Use um CSV com uma linha por dia — por exemplo, exportado por um app como o Health Auto Export, ou uma planilha sua. A primeira linha deve ter os nomes das colunas; reconheço nomes em português ou inglês: <code>Data, Movimento, Exercício, Em pé, Passos, Distância, FC em repouso, VO2 máx</code> (ou <code>Date, Active Energy, Exercise Time, Stand Hours, Step Count, Distance, Resting Heart Rate, VO2 Max</code>). Para o sono: <code>Sono, REM, Essencial, Profundo, Acordado, Hora de dormir, Hora de acordar</code> (ou <code>Sleep Analysis [Asleep/REM/Core/Deep/Awake]</code>), em horas, h:mm ou minutos (se o cabeçalho disser min). Para as calorias: <code>Calorias em repouso</code> (ou <code>Resting Energy</code>); com <code>Calorias totais</code>, o repouso é calculado. Para o coração: <code>FC em repouso, FC mínima, FC média, FC máxima, FC caminhando, Variabilidade, Recuperação</code> (ou <code>Heart Rate [Min/Avg/Max], Walking Heart Rate Average, Heart Rate Variability, Cardio Recovery</code>). Distância em km. Linhas do mesmo dia são somadas.</p>
     <label>Arquivo CSV<input type="file" id="wFile" accept=".csv,.txt,text/csv"></label>
     <label>…ou cole o conteúdo<textarea id="wTxt" rows="5" placeholder="Data;Movimento;Exercício;Em pé;Passos\n2026-12-16;540;42;12;9120"></textarea></label>`;
   }else if(kind==='mod'){

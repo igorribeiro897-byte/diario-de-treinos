@@ -8,7 +8,7 @@ App web responsivo para acompanhar treinos e a evolução do corpo. É um único
 - **Treinos**: data, modalidade, duração, esforço, atividades (exercício + séries/carga/distância), anotações, calorias, FC média e máxima e minutos em cada zona de FC.
 - **Metas**: treinos por semana, minutos por semana (geral ou por modalidade) e metas de medida corporal.
 - **Medidas corporais**: peso, gordura, cintura, peito, quadril, braço e coxa.
-- **Apple Watch**: anéis (Movimento, Exercício, Em pé), passos, distância, VO₂ máx., sono (total, fases e horários) e frequência cardíaca (repouso, mínima, média, máxima, caminhando, variabilidade, recuperação). Os dados são digitados ou importados de CSV (nomes de colunas em português ou no formato do Health Auto Export).
+- **Apple Watch**: anéis (Movimento, Exercício, Em pé), passos, distância, VO₂ máx., calorias (ativas, em repouso e totais), sono (total, fases e horários) e frequência cardíaca (repouso, mínima, média, máxima, caminhando, variabilidade, recuperação). Os dados são digitados ou importados de CSV (nomes de colunas em português ou no formato do Health Auto Export).
 - **Tela inicial** com gráficos de minutos por semana, medidas, metas, distribuição por modalidade e resumo do Apple Watch.
 - Backup e restauração copiando e colando o conteúdo em JSON.
 
