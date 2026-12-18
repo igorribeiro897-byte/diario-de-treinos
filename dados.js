@@ -5,6 +5,8 @@
  * - FMT é a versão do formato. Se a nuvem tiver formato mais novo, o app não grava e pede para atualizar (tooNew).
  * - Itens de exemplo (ex) nunca sobem.
  * - Dia do Apple Watch tem id fixo pela data ("w-AAAA-MM-DD"); medidas do mesmo dia também ("m-AAAA-MM-DD").
+ * - Valores importados do Apple Watch ficam marcados em "imp" (importa.js). Dois aparelhos que importaram o mesmo
+ *   dia em horas diferentes se juntam sozinhos (juntarImportados); o digitado sempre vence o importado.
  * - Modalidades de mesmo nome viram uma só (treinos e metas são reapontados). Modelos de treino iguais
  *   (mesmo nome, modalidade e exercícios) criados em dois aparelhos viram um só. Treinos manuais mantêm o próprio id.
  * Funciona no navegador (window.Dados) e no Node (testes).
@@ -19,8 +21,8 @@
   const V1_LISTS = ['mods', 'sess', 'med', 'metas', 'watch'];
   // Campos criados no formato 2 que uma versão do formato 1 apagava ao editar um item.
   const V2_FIELDS = { sess: ['exs', 'wod', 'modelo'], mods: ['reg'] };
-  const LISTS = ['mods', 'sess', 'med', 'metas', 'watch', 'modelos'];  // listas que esta versão conhece
-  const CONFIG = ['mods', 'modelos'];                                  // configuração: sozinha não conta como "dados"
+  const LISTS = ['mods', 'sess', 'med', 'metas', 'watch', 'modelos', 'mapaWatch'];  // listas que esta versão conhece
+  const CONFIG = ['mods', 'modelos', 'mapaWatch'];                                  // configuração: sozinha não conta como "dados"
   const LOCAL = ['v', 'fmt', 'ui', 'lastBackup', 'restoredHere', 'exemplo', 'exLegacy']; // nunca sobem
   const clone = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
   const isEx = x => !!(x && typeof x === 'object' && x.ex);
@@ -38,6 +40,7 @@
   const mid = data => 'm-' + data;
   const normName = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
   const blank = v => v === undefined || v === null || v === '';
+  const same = (a, b) => canon(a) === canon(b);
 
   // Dias do Watch: id = data; dois registros da mesma data viram um (o primeiro manda, o outro só completa campos vazios).
   function fixWatch(list) {
@@ -83,7 +86,7 @@
     }
     if (!Object.keys(map).length) return st;
     st.mods = st.mods.filter(m => !map[m.id]);
-    for (const k of ['sess', 'metas', 'modelos']) for (const x of arr(st[k])) if (x.mod && map[x.mod]) x.mod = map[x.mod];
+    for (const k of ['sess', 'metas', 'modelos', 'mapaWatch']) for (const x of arr(st[k])) if (x.mod && map[x.mod]) x.mod = map[x.mod];
     return st;
   }
   // Modelos de treino idênticos (mesmo nome, modalidade e exercícios) criados em dois aparelhos viram um só.
@@ -102,6 +105,51 @@
     return st;
   }
 
+  /* Importação do Apple Watch (importa.js) — junção automática na sincronização: dois aparelhos importaram o mesmo dia/treino em horas diferentes.
+   * Campo a campo: igual fica; mudou só de um lado, vale a mudança; os dois importados, vale a importação
+   * mais recente; o digitado vence o importado. Dois valores digitados diferentes: conflito (devolve undefined). */
+  function juntarImportados(key, l, r, b) {
+    if (!['watch', 'sess', 'med'].includes(key) || !isObj(l) || !isObj(r) || (!isObj(l.imp) && !isObj(r.imp))) return undefined;
+    b = isObj(b) ? b : {};
+    const li = isObj(l.imp) ? l.imp : {}, ri = isObj(r.imp) ? r.imp : {};
+    const rNovo = String(ri.em || '') >= String(li.em || '');
+    const out = {}, imp = {};
+    for (const f of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      if (f === 'imp') continue;
+      const lv = l[f], rv = r[f]; let lado;
+      if (same(lv, rv)) lado = rNovo ? 'r' : 'l';
+      else if (same(lv, b[f])) lado = 'r';
+      else if (same(rv, b[f])) lado = 'l';
+      else {
+        const lImp = f in li && same(li[f], lv), rImp = f in ri && same(ri[f], rv);
+        if (lImp && rImp) lado = rNovo ? 'r' : 'l';
+        else if (lImp || blank(lv)) lado = 'r';
+        else if (rImp || blank(rv)) lado = 'l';
+        else return undefined;
+      }
+      const v = lado === 'r' ? rv : lv; if (v !== undefined) out[f] = clone(v);
+      const iv = lado === 'r' ? ri[f] : li[f]; if (iv !== undefined) imp[f] = clone(iv);
+    }
+    for (const f of new Set([...Object.keys(li), ...Object.keys(ri)])) if (f !== 'em' && !(f in imp) && !(f in out)) imp[f] = clone(rNovo ? (ri[f] ?? li[f]) : (li[f] ?? ri[f]));
+    const em = [li.em, ri.em].filter(Boolean).sort().pop(); if (em) imp.em = em;
+    out.imp = imp;
+    return out;
+  }
+
+  // Treino do Watch juntado a um treino digitado em outro aparelho: o avulso some e completa o digitado.
+  function fixJuntados(sess) {
+    if (!Array.isArray(sess)) return sess;
+    const alvo = new Map(sess.filter(s => isObj(s) && s.aw && s.id !== s.aw).map(s => [s.aw, s]));
+    if (!alvo.size) return sess;
+    return sess.filter(s => {
+      if (!isObj(s) || !alvo.has(s.id) || s.ex) return true;
+      const m = alvo.get(s.id), si = isObj(s.imp) ? s.imp : {}, mi = isObj(m.imp) ? { ...m.imp } : {};
+      for (const f of ['dur', 'kcal', 'fc', 'fcMax']) if (blank(m[f]) && !blank(s[f])) { m[f] = s[f]; if (f in si) mi[f] = si[f]; }
+      if (Object.keys(mi).length) m.imp = mi;
+      return false;
+    });
+  }
+
   // Forma canônica do que sincroniza. Recebe um estado completo do app (ou só as listas).
   function normalize(st) {
     st = isObj(st) ? st : {};
@@ -117,6 +165,7 @@
     }
     out.watch = fixWatch(arr(out.watch));
     out.med = fixMed(arr(out.med));
+    out.sess = fixJuntados(out.sess);
     unifyMods(out); unifyModelos(out);
     out.fmt = FMT;
     return out;
@@ -154,6 +203,7 @@
     S.med = [...fixMed(arr(S.med).filter(x => !isEx(x))), ...exM.map(x => ({ ...x }))].sort((a, b) => byStr(a.data, b.data));
     // exemplos ficam com id próprio para não ocupar o id do dia
     for (const x of S.med) if (isEx(x) && x.id === mid(x.data)) x.id = 'ex-' + x.id;
+    S.sess = fixJuntados(S.sess);
     unifyMods(S); unifyModelos(S);
     return S;
   }
@@ -191,5 +241,5 @@
   }
 
   return { FMT, LISTS, LOCAL, wid, mid, normName, canon, fixWatch, fixMed, unifyMods, unifyModelos, normalize, tooNew, adopt,
-    tidy, payload, legacyBlocked, isEmpty, counts, combine };
+    tidy, payload, legacyBlocked, isEmpty, counts, combine, juntarImportados, fixJuntados };
 });

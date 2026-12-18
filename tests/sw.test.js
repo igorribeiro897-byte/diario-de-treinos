@@ -57,7 +57,7 @@ test('Supabase nunca passa pelo cache', async () => {
 test('arquivos novos estão no SHELL e o cache tem o prefixo do app', () => {
   const { CACHE, SHELL } = load({});
   assert.match(CACHE, /^diario-treinos-app-/);
-  for (const f of ['./app.js', './dados.js', './calc.js', './sync.js', './index.html']) assert.ok(SHELL.includes(f), f);
+  for (const f of ['./app.js', './dados.js', './calc.js', './importa.js', './sync.js', './index.html']) assert.ok(SHELL.includes(f), f);
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.equal(/APP_VERSION='([^']+)'/.exec(app)[1], /VERSION = '([^']+)'/.exec(sw)[1]);
 });

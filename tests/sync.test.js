@@ -20,7 +20,7 @@ test('sobem os registros (com versão do formato); exemplos, ui e data do backup
     med: [med('e2', '2026-11-01', 80), med('d2', '2026-12-01', 79)].map((x, i) => i ? x : { ...x, ex: true }),
     watch: [{ ...dia('2026-11-02'), ex: true }], metas: [{ id: 'g1', ex: true, tipo: 'sessoes', alvo: 4, mod: '' }] });
   const p = Dados.payload(S);
-  assert.deepEqual(Object.keys(p).sort(), ['fmt', 'med', 'metas', 'modelos', 'mods', 'sess', 'watch']);
+  assert.deepEqual(Object.keys(p).sort(), ['fmt', 'mapaWatch', 'med', 'metas', 'modelos', 'mods', 'sess', 'watch']);
   assert.equal(p.fmt, Dados.FMT);
   assert.deepEqual(ids(p.sess), ['s1']);
   assert.deepEqual(p.med.map(m => m.data), ['2026-12-01']);
@@ -168,7 +168,7 @@ function device(cloud, user, S, answers, phrase) {
     seal: async s => Sync.seal(await keyP, FAST, s, user), open: async e => Sync.open(await keyP, e, user),
     getLocal: () => Dados.payload(d.S), setLocal: s => { d.S = Dados.combine(d.S, s); },
     getMeta: () => d.meta, setMeta: m => { d.meta = m; },
-    normalize: Dados.normalize, tooNew: Dados.tooNew, adopt: Dados.adopt, ui
+    normalize: Dados.normalize, tooNew: Dados.tooNew, adopt: Dados.adopt, auto: Dados.juntarImportados, ui
   });
   d.run = () => d.engine.run();
   return d;
@@ -433,4 +433,32 @@ test('peso repetido no mesmo dia: uma anotação por dia, sem perder outras medi
   assert.equal(r.status, 'conflict');
   B.answers.resolve = 'remote'; await B.run();
   assert.equal((await cloudData(cloud, 'u1')).med.filter(m => m.data === '2026-12-10').length, 1);
+});
+
+test('Apple Watch em dois aparelhos: importar no iPhone e no iPad não duplica nem pede para escolher', async () => {
+  const Importa = require('../importa.js');
+  const imp = (S, txt, agora) => { Importa.aplicar(S, Importa.ler(txt, '2026-12-18'), {}, { hoje: '2026-12-18', agora, uid: () => 'novo-' + agora }); Dados.tidy(S); };
+  const cloud = fakeCloud();
+  const A = device(cloud, 'u1', app(), { backup: true }), B = device(cloud, 'u1', app(), { backup: true });
+  await A.run(); await B.run();
+  // de manhã no iPhone, à noite no iPad (o dia de hoje cresce); ontem igual nos dois
+  const manha = 'passos;2026-12-17;10200\nativas;2026-12-17;610\npassos;2026-12-18;3120\nativas;2026-12-18;180\npeso;2026-12-18;82,4\ntreino;2026-12-17 18:05;Outdoor Run;31;350;5,2;151;178';
+  const noite = 'passos;2026-12-17;10200\nativas;2026-12-18;520\npassos;2026-12-17;10200\nativas;2026-12-17;610\npassos;2026-12-18;8450\npeso;2026-12-18;82,4\ntreino;2026-12-17 18:05;Corrida ao ar livre;31;350;5,2;151;178';
+  imp(A.S, manha, '2026-12-18T10:00:00.000Z');
+  imp(B.S, noite, '2026-12-18T20:00:00.000Z');
+  B.S.watch.find(w => w.data === '2026-12-17').exe = 45;      // digitado no iPad
+  assert.ok(['pushed', 'merged'].includes((await A.run()).status));
+  assert.equal((await B.run()).status, 'merged');
+  await A.run();
+  assert.deepEqual(A.asked.filter(x => x.startsWith('conflict')), []);
+  assert.deepEqual(B.asked.filter(x => x.startsWith('conflict')), []);
+  const c = await cloudData(cloud, 'u1');
+  assert.deepEqual(ids(c.watch), ['w-2026-12-17', 'w-2026-12-18']);
+  assert.deepEqual(ids(c.med), ['m-2026-12-18']);
+  assert.deepEqual(ids(c.sess), ['aw-202612171805-corrida']);
+  const hoje = c.watch.find(w => w.data === '2026-12-18');
+  assert.equal(hoje.passos, 8450); assert.equal(hoje.mov, 520);   // a importação mais recente vale
+  assert.equal(c.watch.find(w => w.data === '2026-12-17').exe, 45);
+  assert.equal(c.mapaWatch.length, 1);
+  assert.equal(Dados.canon(Dados.payload(A.S)), Dados.canon(Dados.payload(B.S)));
 });

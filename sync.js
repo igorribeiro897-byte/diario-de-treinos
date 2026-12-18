@@ -57,7 +57,7 @@
       if (same(l, r)) { if (l !== undefined) out[k] = clone(l); continue; }
       const okColl = v => v === undefined || isColl(v);
       if ((isColl(l) || isColl(r)) && okColl(l) && okColl(r) && okColl(b)) {
-        out[k] = mergeColl(k, b || [], l || [], r || [], conflicts, derived);
+        out[k] = mergeColl(k, b || [], l || [], r || [], conflicts, derived, opts.auto);
       } else if (MAPS.includes(k) && [b, l, r].every(v => v === undefined || isMap(v))) {
         out[k] = mergeMap(k, b || {}, l || {}, r || {}, conflicts);
       } else if (same(l, b)) { if (r !== undefined) out[k] = clone(r); }
@@ -66,7 +66,7 @@
     }
     return { merged: out, conflicts };
   }
-  function mergeColl(key, b, l, r, conflicts, derived) {
+  function mergeColl(key, b, l, r, conflicts, derived, auto) {
     const B = new Map(b.map(x => [x.id, x])), L = new Map(l.map(x => [x.id, x])), R = new Map(r.map(x => [x.id, x]));
     const order = [...l.map(x => x.id), ...r.filter(x => !L.has(x.id)).map(x => x.id)];
     const out = [];
@@ -77,6 +77,7 @@
       else if (same(li, bi)) v = ri;
       else if (same(ri, bi)) v = li;
       else if (li && ri && derived(key, li) && derived(key, ri)) v = ri;
+      else if (li && ri && auto && (v = auto(key, li, ri, bi)) !== undefined) { /* junção automática (ex.: importados do Watch) */ }
       else { conflicts.push({ kind: 'item', key, id, base: clone(bi), local: clone(li), remote: clone(ri) }); v = li || ri; }
       if (v !== undefined) out.push(clone(v));
     }
@@ -309,7 +310,7 @@
           if (!untouched()) continue;
           if (choice === 'cloud') return apply(remote, row.rev, 'pulled');
           if (choice !== 'merge') return { status: 'cancelled' };
-          const m = merge3({}, local, remote);
+          const m = merge3({}, local, remote, { auto: deps.auto });
           let out = deps.normalize(m.merged);
           if (m.conflicts.length) {
             const ch = await ui.resolve(m.conflicts, { local, remote });
@@ -341,7 +342,7 @@
         }
         let out = local, conflicts = 0;
         if (remoteChanged) {
-          const m = merge3(JSON.parse(meta.base), local, remote);
+          const m = merge3(JSON.parse(meta.base), local, remote, { auto: deps.auto });
           out = deps.normalize(m.merged);
           if (m.conflicts.length) {
             const ch = await ui.resolve(m.conflicts, { local, remote });

@@ -124,6 +124,19 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 .empty p{margin:0 0 12px}
 .note{font-size:14px;color:var(--mute);background:var(--card);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:20px}
 .hero .note{background:rgb(0 0 0/.15);color:#fff}
+.awtag{font-size:12px;font-weight:600;color:#fa114f;border:1px solid #fa114f55;border-radius:99px;padding:1px 8px}
+button.lnk{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer;min-height:0}
+.ipsum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}.ipsum b{font-size:20px}
+.ipst{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;background:light-dark(#e8ecf8,#1d2547);color:var(--acc);white-space:nowrap}
+.ipst.igual{background:var(--card);color:var(--mute)}.ipst.juntado{background:light-dark(#fdeee0,#3d2a14);color:light-dark(#9a4b00,#ffb877)}.ipst.ignorado{background:var(--card);color:var(--mute)}.ipst.novo{background:light-dark(#e3f4ef,#123a33);color:light-dark(#17695f,#7fdcc9)}
+.ipw{display:block;font-size:13px;color:light-dark(#9a4b00,#ffb877);margin-top:2px}
+.ipq{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:10px}.ipq legend{font-weight:700;padding:0 4px;font-size:16px}
+.iptr{display:grid;gap:8px}.iptr>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ipav{background:light-dark(#fff6e5,#33270f);border-radius:12px;padding:10px 14px;font-size:14px}.ipav ul{margin:6px 0 0;padding-left:18px}
+.ipign{font-size:13px;padding-left:18px}.ipign code{word-break:break-all}
+pre.fmt{background:var(--card);border-radius:10px;padding:10px;font-size:13px;overflow:auto;margin:0;white-space:pre}
+.help{display:grid;gap:10px;font-size:15px;line-height:1.45}.help h3{margin:10px 0 0}.help ol,.help ul{margin:0;padding-left:20px;display:grid;gap:6px}.help p{margin:0}
+.hnote{background:light-dark(#fff6e5,#33270f);border-radius:10px;padding:8px 12px;font-size:14px}
 .hero .note button{background:#fff;color:#a52a15}
 .exchip{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border:1px dashed var(--mute);border-radius:99px;color:var(--mute);margin-left:6px;vertical-align:1px}
 .chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;font-weight:500}
@@ -233,7 +246,7 @@ main{padding-bottom:72px}
       <div id="wHead"></div>
       <div class="figs" id="figs"></div>
       <div id="wWhy"></div>
-      <div class="row"><button class="pri" data-a="peso">Peso de hoje</button><button class="ghost" data-a="new-sess">Registrar treino</button></div>
+      <div class="row"><button class="pri" data-a="peso">Peso de hoje</button><button class="ghost" data-a="new-sess">Registrar treino</button><button class="ghost" data-a="paste-watch">Colar do Watch</button></div>
     </div>
     <div class="panel">
       <header><h3>Peso</h3><span class="seg" id="wRange" role="group" aria-label="Período do gráfico"><button type="button" data-r="30">30d</button><button type="button" data-r="90">90d</button><button type="button" data-r="365">1 ano</button></span></header>
@@ -293,7 +306,8 @@ main{padding-bottom:72px}
 
 
 <section id="v-watch" hidden><div class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Apple Watch</h2><div class="row"><button class="ghost" data-a="imp-watch">Importar CSV</button><button class="pri" data-a="new-watch">Anotar dia</button></div></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Apple Watch</h2><div class="row"><button class="pri" data-a="paste-watch">Colar do Watch</button><button class="ghost" data-a="imp-watch">Importar arquivo</button><button class="ghost" data-a="new-watch">Anotar dia</button></div></div>
+  <p class="sub" style="margin:4px 0 0">Com um atalho do iPhone, os últimos 7 dias do app Saúde entram aqui com um toque. <button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
   <p class="sub" style="margin-top:10px;max-width:760px">No iPhone, abra o app Fitness e toque nos anéis do dia para ver Movimento, Exercício, Em pé, passos e distância. A FC em repouso e o VO₂ máx. ficam no app Saúde, em Coração. Os detalhes de cada treino (calorias e FC média) entram no próprio registro do treino.</p>
   <div class="wgrid">
     <div class="rcard" id="ringCard"></div>
@@ -370,6 +384,7 @@ main{padding-bottom:72px}
     <div>
       <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Modalidades</h2><button class="pri" data-a="new-mod">Nova modalidade</button></div>
       <div class="modl" id="modList"></div>
+      <div id="mapaBox"></div>
       <div class="row" style="justify-content:space-between;margin:36px 0 10px"><h2 style="margin:0">Modelos de treino</h2><button class="pri" data-a="new-modelo">Novo modelo</button></div>
       <p class="sub" style="margin-top:0">Treinos de musculação salvos (A, B, C…) com exercícios, séries, repetições e carga. Toque no modelo ao registrar o treino.</p>
       <div class="modl" id="modeloList"></div>
@@ -464,6 +479,7 @@ main{padding-bottom:72px}
 <script src="dados.js"></script>
 <script src="calc.js"></script>
 <script src="sync.js"></script>
+<script src="importa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

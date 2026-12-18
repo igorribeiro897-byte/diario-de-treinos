@@ -94,7 +94,7 @@ function addSleep(arr){
     Object.assign(w,{sono:tot,sonoMeta:450,profundo:deep,rem,essencial:tot-deep-rem,acordado:aw,deitar:hm(bed),acordar:hm(wake)});}
 }
 
-const APP_VERSION='2026.12.19-1';
+const APP_VERSION='2026.12.19-2';
 let S,storeOk=true,lockSave=false,loadNote='';
 /* Migração: aceita dados de qualquer versão anterior sem apagar campos.
    Dados antigos (sem "v") ganham v:2; se tinham exemplos, que não eram marcados, ficam com exLegacy. */
@@ -177,7 +177,7 @@ function goalHTML(g,edit){
 function sessHTML(s,acts){
   const m=modOf(s.mod),d=pd(s.data);
   return `<div class="s"><div class="d"><b>${d.getDate()}</b>${DOW[d.getDay()]} · ${MES[d.getMonth()]}</div>
-  <div><div class="row" style="gap:4px 10px"><span class="chip" style="background:${esc(m.cor)}22"><i class="dot" style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span>${exTag(s)}<span class="meta">${fdur(+s.dur)}${s.esf?` · esforço ${esc(s.esf)}/10`:''}${s.kcal?` · ${fn(s.kcal,0)} kcal`:''}${s.fc?` · FC média ${fn(s.fc,0)} bpm`:''}${s.fcMax?` · máx. ${fn(s.fcMax,0)} bpm`:''}</span></div>
+  <div><div class="row" style="gap:4px 10px"><span class="chip" style="background:${esc(m.cor)}22"><i class="dot" style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span>${exTag(s)}${s.imp||s.aw?'<span class="awtag" title="Dados do Apple Watch">Watch</span>':''}<span class="meta">${fdur(+s.dur)}${s.dist?` · ${fn(s.dist,2)} km`:''}${s.esf?` · esforço ${esc(s.esf)}/10`:''}${s.kcal?` · ${fn(s.kcal,0)} kcal`:''}${s.fc?` · FC média ${fn(s.fc,0)} bpm`:''}${s.fcMax?` · máx. ${fn(s.fcMax,0)} bpm`:''}</span></div>
   ${s.wod?wodHTML(s.wod):''}
   ${s.exs?.length?`<ul>${s.exs.map(e=>{const rc=Calc.record(S.sess,e.n,e.kg,s);return `<li><b>${esc(e.n)}</b><span>${esc(exTxt(e))}${rc?`<span class="rec" title="Antes: ${fn(rc.antes)} kg">recorde</span>`:''}</span></li>`}).join('')}</ul>`:''}
   ${s.ativ?.length?`<ul>${s.ativ.map(a=>`<li><b>${esc(a.n)}</b>${a.d?`<span>${esc(a.d)}</span>`:''}</li>`).join('')}</ul>`:''}
@@ -220,7 +220,7 @@ function render(){
   const mx=Math.max(1,...agg.map(a=>a.v));
   $('modBars').innerHTML=agg.some(a=>a.v)?agg.map(a=>`<div class="m"><span>${esc(a.m.nome)}</span><div class="bar"><i style="width:${a.v/mx*100}%;background:${esc(a.m.cor)}"></i></div><span>${fdur(a.v)} · ${a.n}×</span></div>`).join(''):empty('Sem treinos nos últimos 30 dias.');
   $('lastSess').innerHTML=S.sess.length?sessHTML(sortD(S.sess)[0],1):empty('Nenhum treino registrado.','new-sess','Registrar treino');
-  renderList();renderMed();renderMods();renderModelos();renderWatch();renderDados();
+  renderList();renderMed();renderMods();renderMapa();renderModelos();renderWatch();renderDados();
 }
 function renderList(){
   const fm=$('fMod').value;
@@ -236,6 +236,11 @@ function renderList(){
 function renderMed(){
   const l=sortD(S.med);
   $('tMed').innerHTML=l.length?`<thead><tr><th>Data</th>${MEAS.map(([,n,u])=>`<th>${n} (${u})</th>`).join('')}<th><span hidden>Ações</span></th></tr></thead><tbody>${l.map(m=>`<tr><td>${fdw(m.data)}${exTag(m)}</td>${MEAS.map(([k])=>`<td>${m[k]==null||m[k]===''?'':fn(m[k])}</td>`).join('')}<td><button class="ic" data-a="edit-med" data-id="${esc(m.id)}" aria-label="Editar medidas">✎</button><button class="ic" data-a="del-med" data-id="${esc(m.id)}" aria-label="Excluir medidas">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhuma medida anotada ainda.</td></tr></tbody>';
+}
+function renderMapa(){
+  const l=(S.mapaWatch||[]).filter(x=>x&&x.id);
+  $('mapaBox').innerHTML=l.length?`<h3 style="margin:28px 0 6px">Tipos de treino do Apple Watch</h3><p class="sub" style="margin-top:0">Escolhidos na primeira importação. Mudar aqui vale para as próximas importações.</p>
+  <div class="modl">${l.map(x=>`<div class="m"><b>${esc(x.nome)}</b><select data-mapa="${esc(x.id)}" aria-label="Modalidade para ${esc(x.nome)}">${opt('','Não importar',x.mod==='')}${S.mods.filter(m=>!isEx(m)||m.id===x.mod).map(m=>opt(m.id,m.nome,m.id===x.mod)).join('')}${x.mod&&!S.mods.some(m=>m.id===x.mod)?opt(x.mod,'(modalidade excluída)',true):''}</select></div>`).join('')}</div>`:'';
 }
 function renderMods(){
   $('modList').innerHTML=S.mods.length?S.mods.map(m=>{const n=S.sess.filter(s=>s.mod===m.id).length;return `<div class="m"><i class="dot" style="background:${esc(m.cor)}"></i><b>${esc(m.nome)}</b><span>${n} ${n==1?'treino':'treinos'}</span><button class="ic" data-a="edit-mod" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.nome)}">✎</button><button class="ic" data-a="del-mod" data-id="${esc(m.id)}" aria-label="Excluir ${esc(m.nome)}">×</button></div>`}).join(''):empty('Cadastre suas modalidades.','new-mod','Nova modalidade');
@@ -593,30 +598,104 @@ function drawWLine(svg){
   const [k,n,un]=WK.find(x=>x[0]===S.ui.wk)||WK[0];
   lineChart(svg,S.watch.filter(w=>wval(w,k)!=null).map(w=>({t:pd(w.data).getTime(),v:wval(w,k),d:w.data})).sort((a,b)=>a.t-b.t),un,null,`Sem dados de ${n.toLowerCase()} ainda`);
 }
-function importCSV(txt){
-  const lines=String(txt||'').replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n').filter(l=>l.trim());
-  if(lines.length<2)return 'Escolha um arquivo ou cole o conteúdo, com a linha de cabeçalho e pelo menos um dia.';
-  const dl=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
-  const split=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===dl&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
-  const norm=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-  const MAP=[['data',/^(data|date|dia|day)/],['skip',/(in bed|na cama|em cama|inbed)/],['deitar',/(deitar|bedtime|hora de dormir|sleep start|inicio do sono)/],['acordar',/(hora de acordar|wake time|wake up|sleep end|fim do sono)/],['rem',/\brem\b/],['profundo',/(deep|profundo)/],['essencial',/(core|essencial)/],['acordado',/(awake|acordado)/],['sonoMeta',/((sono|sleep).*(meta|goal)|(meta|goal).*(sono|sleep))/],['sono',/(sono|sleep|asleep|dormi)/],['vfc',/(variabilidade|variability|hrv)/],['fcCam',/(caminhando|walking heart|walking hr|walking average)/],['recup',/(recuperacao|recovery)/],['kcalRep',/(energia em repouso|resting energy|basal|calorias em repouso)/],['kcalTot',/(total energy|energia total|calorias totais|total calories)/],['fcr',/((fc|frequencia cardiaca|heart rate|\bhr\b).*(repouso|resting)|(repouso|resting) (heart|hr|fc)|^(repouso|resting)$)/],['fcMin',/(heart rate|frequencia cardiaca|\bfc\b|\bhr\b).*\b(min|minima|minimo)\b/],['fcMax',/(heart rate|frequencia cardiaca|\bfc\b|\bhr\b).*\b(max|maxima|maximo)\b/],['fcMed',/(heart rate|frequencia cardiaca|\bfc\b)/],['vo2',/vo2/],['mov',/(movimento|move|active energy|energia ativa|calorias ativas|active calories)/],['exe',/(exercicio|exercise)/],['pe',/(em pe|stand)/],['passos',/(passos|steps|step count)/],['dist',/(distancia|distance)/]];
-  const hdr=split(lines[0]),units=hdr.map(h=>/\bmin/i.test(h)?'min':/(\(|\b)(h|hr|hrs|hours|horas)(\)|\b)/i.test(h)?'h':'');
-  const cols=hdr.map(hd=>{const h=norm(hd),m=MAP.find(([,re])=>re.test(h));if(!m||m[0]==='skip')return null;return m[0]!=='data'&&/(meta|goal)/.test(h)&&['mov','exe','pe'].includes(m[0])?m[0]+'Meta':m[0]});
-  if(!cols.includes('data'))return 'Não encontrei a coluna de data na primeira linha.';
-  if(cols.filter(c=>c&&c!=='data').length===0)return 'Não reconheci nenhuma coluna de dados (Movimento, Passos, FC em repouso…).';
-  const num=(x,c)=>{x=String(x).replace(/[^\d,.\-]/g,'');if(!x)return null;if(c==='passos'||(dl===';'&&/^\d{1,3}(\.\d{3})+$/.test(x)))x=x.replace(/[.,]/g,'');if(x.includes(',')&&x.includes('.'))x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');else x=x.replace(',','.');const n=parseFloat(x);return isNaN(n)?null:n};
-  const dt=x=>{let m=/(\d{4})-(\d{1,2})-(\d{1,2})/.exec(x);if(m)return `${m[1]}-${pad(+m[2])}-${pad(+m[3])}`;m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(x);return m?`${m[3]}-${pad(+m[2])}-${pad(+m[1])}`:null};
-  const SUM=['kcalRep','kcalTot','mov','exe','pe','passos','dist','sono','profundo','essencial','rem','acordado'],DUR=SF.map(x=>x[0]),acc={};
-  for(const l of lines.slice(1)){const v=split(l),d=dt(v[cols.indexOf('data')]||'');if(!d)continue;const o=acc[d]=acc[d]||{};
-    cols.forEach((c,i)=>{if(!c||c==='data')return;if(c==='deitar'||c==='acordar'){const tm=parseTime(v[i]);if(tm)o[c]=tm;return}const n=DUR.includes(c)?parseDur(v[i],units[i]||(String(v[i]).includes(':')?'':'h')):num(v[i]??'',c);if(n==null)return;if(o[c]!=null&&c==='fcMin')o[c]=Math.min(o[c],n);else if(o[c]!=null&&c==='fcMax')o[c]=Math.max(o[c],n);else if(['fcMed','fcCam','vfc','fcr'].includes(c)){o._n=o._n||{};const k=o._n[c]=(o._n[c]||0)+1;o[c]=o[c]==null?n:o[c]+(n-o[c])/k}else o[c]=SUM.includes(c)&&o[c]!=null?o[c]+n:n});}
-  const ds=Object.keys(acc);if(!ds.length)return 'Não encontrei datas válidas (use AAAA-MM-DD ou DD/MM/AAAA).';
-  const lm=sortD(S.watch)[0]||{movMeta:500,exeMeta:30,peMeta:12,sonoMeta:450};let novos=0;
-  for(const d of ds){const o=acc[d];delete o._n;if(o.kcalTot!=null){if(o.kcalRep==null&&o.mov!=null)o.kcalRep=Math.round(o.kcalTot-o.mov);delete o.kcalTot}for(const k of['dist'])if(o[k]!=null)o[k]=+o[k].toFixed(2);for(const k of['fcMed','fcCam','vfc','fcr'])if(o[k]!=null)o[k]=Math.round(o[k]);
-    let w=S.watch.find(x=>x.data===d);if(w&&isEx(w)){S.watch=S.watch.filter(x=>x!==w);w=null}if(!w){w={id:uid(),data:d,movMeta:lm.movMeta,exeMeta:lm.exeMeta,peMeta:lm.peMeta,sonoMeta:lm.sonoMeta??450};S.watch.push(w);novos++}
-    Object.assign(w,o);}
-  wSel=[...ds].sort().pop();
-  return {n:ds.length,novos};
+/* ---------- importação do Apple Watch (texto do Atalhos ou CSV; regras em importa.js) ---------- */
+let impR=null,impEsc={},impSubN=0;
+const impCtx=()=>({hoje:today(),agora:new Date().toISOString(),uid,cores:COLORS});
+function startPrev(R){impR=R;impEsc={};impSubN=0;open('wprev')}
+async function colarWatch(){
+  let t='',falhou=false;
+  try{t=await navigator.clipboard.readText()}catch(e){falhou=true}
+  if(t&&t.trim()){const R=Importa.ler(t,today());if(!R.erro)return startPrev(R);
+    open('wimp');$('wTxt').value=t;$('fErr').textContent='O que está copiado não parece o texto do atalho. '+R.erro;return}
+  open('wimp');$('fErr').textContent=falhou||!navigator.clipboard?'Não deu para ler a área de transferência aqui. Toque e segure na caixa abaixo e escolha Colar.':'Não há texto copiado. Rode o atalho e toque de novo em Colar do Watch, ou cole abaixo.';
+  $('wTxt').focus();
 }
+const AJUDA=`<h2 style="margin:0" tabindex="-1" autofocus>Atalho do iPhone para o Apple Watch</h2>
+<div class="help">
+<p>O atalho lê os <b>últimos 7 dias</b> do app Saúde e copia um texto. Depois, aqui, você toca em <b>Colar do Watch</b>, confere a prévia e salva. Comece pela versão mínima (peso, passos e kcal ativas); os treinos ficam para depois.</p>
+<p class="hnote">Confirmei em português os nomes <b>Buscar Amostras de Saúde</b>, <b>Repetir com Cada</b> e <b>Repetir Item</b>. Os outros nomes podem variar um pouco: entre parênteses está o nome em inglês, que também funciona na busca de ações.</p>
+<h3>1. Versão mínima</h3>
+<ol>
+<li>Abra o app <b>Atalhos</b>, toque em <b>+</b> e dê o nome <b>Diário: Watch</b>.</li>
+<li>Busque e adicione <b>Buscar Amostras de Saúde</b>. Toque no tipo, em azul, e escolha <b>Passos</b>.</li>
+<li>Deixe o filtro <b>Data de Início está nos últimos 7 dias</b> (Start Date is in the last 7 days).</li>
+<li>Toque em <b>Mostrar Mais</b> (Show More) e escolha <b>Agrupar por: Dia</b> (Group By: Day). Deixe <b>Preencher Ausentes</b> (Fill Missing) e <b>Limite</b> (Limit) desligados. Se houver o filtro <b>Fonte</b> (Source), escolha o seu Apple Watch.</li>
+<li>Adicione <b>Repetir com Cada</b>. Dentro dele, adicione <b>Texto</b> e monte <code>passos;</code> + <b>Repetir Item</b> → <b>Data de Início</b> + <code>;</code> + <b>Repetir Item</b> → <b>Valor</b> (Value). Para escolher a propriedade, toque na variável depois de inserir.</li>
+<li>Ainda dentro do Repetir, adicione <b>Adicionar à Variável</b> (Add to Variable) com o Texto, numa variável chamada <b>Linhas</b>.</li>
+<li>Abaixo do <b>Fim da Repetição</b>, repita os passos 2 a 6 com <b>Energia Ativa</b> (Active Energy) e o texto <code>ativas;</code>.</li>
+<li>Repita mais uma vez com <b>Peso</b> e o texto <code>peso;</code>, <b>sem agrupar por dia</b>: o app fica com a última pesagem do dia.</li>
+<li>No fim, adicione <b>Combinar Texto</b> (Combine Text) com <b>Linhas</b> e separador <b>Nova Linha</b>. Depois, <b>Copiar para a Área de Transferência</b> (Copy to Clipboard).</li>
+<li>Rode o atalho e permita o acesso ao Saúde. Se negou sem querer: app Saúde → sua foto → <b>Apps</b> → <b>Atalhos</b>.</li>
+<li>Abra este app e toque em <b>Colar do Watch</b>. Se aparecer o balão <b>Colar</b>, toque nele. Confira a prévia e toque em <b>Salvar</b>.</li>
+</ol>
+<p>Não precisa formatar a data: o app entende 2026-12-18, 18/12/2026 e “18 de dez. de 2026”. Vírgula ou ponto decimal, tanto faz.</p>
+<p class="hnote">Fontes dizem que, se não houver nenhuma pesagem nos 7 dias, a busca mostra “Nenhuma Amostra Encontrada” e o atalho para antes de copiar. Não confirmei como contornar. Se acontecer, tire o bloco do peso ou faça um atalho só para ele.</p>
+<h3>2. Mais dados do dia (opcional)</h3>
+<p>Blocos iguais, antes do Combinar Texto: <b>Energia em Repouso</b> → <code>repouso;</code> (agrupar por dia); <b>Frequência Cardíaca em Repouso</b> → <code>fcr;</code> e <b>Percentual de Gordura Corporal</b> → <code>gordura;</code> (sem agrupar).</p>
+<h3>3. Treinos</h3>
+<p>Uma linha por treino: <code>treino;início;tipo;duração em min;kcal;km;FC média;FC máxima</code>.</p>
+<p class="hnote">Não consegui confirmar uma ação nativa do Atalhos que liste os treinos na versão atual do iOS (as fontes divergem).</p>
+<p>Opções: exportar o CSV de treinos do app <b>Health Auto Export</b> e escolher o arquivo aqui; usar uma ação de treinos de apps como <b>Actions</b> ou <b>Toolbox Pro</b>, com o mesmo formato (não testei); ou registrar à mão. Duração em segundos? Escreva “s” depois do número.</p>
+<p>Na primeira vez que um tipo aparece, a prévia pergunta qual modalidade ele é (força tradicional e funcional → Musculação; Cross training e HIIT → CrossFit). A escolha fica guardada e sincroniza. Dá para mudar em Ajustes.</p>
+<h3>Soma dupla do iPhone e do Watch</h3>
+<p>Os dois contam passos e kcal ativas ao mesmo tempo. O app Saúde mostra o total sem duplicar, mas, segundo um guia que encontrei (não confirmado pela Apple), <b>Agrupar por Dia</b> soma todas as fontes. Para evitar:</p>
+<ul>
+<li>Use o filtro <b>Fonte</b> = seu Apple Watch, se existir no seu iPhone.</li>
+<li>Compare um dia da prévia com o app Saúde. Se for bem maior, é soma dupla.</li>
+<li>Use Agrupar por Dia. Linhas do mesmo dia são somadas, e a prévia avisa.</li>
+<li>O app avisa acima de 40.000 passos ou 3.000 kcal ativas.</li>
+<li>As kcal dos treinos já estão nas kcal ativas do dia: o app não soma as duas.</li>
+</ul>
+<h3>O que acontece ao importar</h3>
+<p>Reimportar não duplica, nem entre iPhone e iPad. Hoje é parcial: importe de novo e os números de hoje são atualizados. O que você digitou nunca é trocado; se o peso for diferente do anotado, fica o seu e a prévia avisa. O guia completo está no arquivo ATALHO.md do projeto.</p>
+</div>`;
+const IST={novo:'novo',atualizado:'atualiza',igual:'já estava',juntado:'junta ao seu',ignorado:'não importa'};
+const ICAMPO={passos:'passos',mov:'kcal ativas',kcalRep:'kcal em repouso',fcr:'FC em repouso',peso:'peso',gordura:'% de gordura'};
+function renderPrev(){
+  const T=JSON.parse(JSON.stringify(S)),rel=Importa.aplicar(T,impR,impEsc,impCtx()),n=rel.n,R=impR;
+  const tag=st=>`<span class="ipst ${esc(st)}">${IST[st]||esc(st)}</span>`;
+  const v=(x,dg=0,u='')=>x==null||x===''?'—':fn(x,dg)+u;
+  const mN=id=>id===''?'não importar':((T.mods.find(m=>m.id===id)||{}).nome||'—');
+  const parts=[rel.dias.length&&plural(rel.dias.length,'dia do Watch','dias do Watch'),rel.pesos.length&&plural(rel.pesos.length,'pesagem','pesagens'),rel.treinos.length&&plural(rel.treinos.length,'treino','treinos')].filter(Boolean);
+  let h=`<p class="sub" style="margin:0">${R.fonte==='csv'?'Arquivo CSV':'Texto do atalho'}: ${parts.join(', ')}. Nada foi salvo ainda.</p>
+  <div class="ipsum"><span><b>${n.novos}</b> ${n.novos==1?'novo':'novos'}</span><span><b>${n.atualizados}</b> ${n.atualizados==1?'atualizado':'atualizados'}</span><span><b>${n.iguais}</b> sem mudança</span></div>`;
+  const novos=rel.tipos.filter(t=>!t.conhecido);
+  if(novos.length)h+=`<fieldset class="ipq"><legend>Primeira vez: qual modalidade é cada tipo de treino?</legend>${novos.map(t=>{const c=impEsc.mapa&&impEsc.mapa[t.id]!==undefined?impEsc.mapa[t.id]:t.escolha;
+    return `<label>${esc(t.texto)}${Dados.normName(t.texto)!==Dados.normName(t.nome)?` <span class="sub">(${esc(t.nome)})</span>`:''}<select data-tipo="${esc(t.id)}">${S.mods.filter(m=>!isEx(m)).map(m=>opt(m.id,m.nome,m.id===c)).join('')}${S.mods.some(m=>Dados.normName(m.nome)===Dados.normName(t.nome))?'':opt('novo',`Criar a modalidade “${t.nome}”`,c==='novo')}${opt('','Não importar este tipo',c==='')}</select></label>`}).join('')}
+    <p class="sub" style="margin:0">A escolha fica guardada e vai para o outro aparelho. Dá para mudar em Ajustes.</p></fieldset>`;
+  if(rel.dias.length){
+    const outros=[...new Set(rel.dias.flatMap(d=>Object.keys(d.vals)).filter(k=>!['passos','mov','kcalRep','fcr'].includes(k)))].length;
+    const linha=(vs)=>vs.filter(Boolean).join(' · ')||'—';
+    h+=`<h3>Dias do Apple Watch</h3><div class="iptr">${rel.dias.map(d=>`<div><div class="row" style="justify-content:space-between;gap:6px"><b>${fdw(d.data)}${d.parcial?' <span class="sub">(hoje, parcial)</span>':''}</b>${tag(d.status)}</div>
+    <div class="sub" style="margin:2px 0 0">${linha([d.vals.passos!=null&&fn(d.vals.passos,0)+' passos',d.vals.mov!=null&&fn(d.vals.mov,0)+' kcal ativas',d.vals.kcalRep!=null&&fn(d.vals.kcalRep,0)+' kcal em repouso',d.vals.fcr!=null&&'FC em repouso '+fn(d.vals.fcr,0)])}</div>
+    ${d.mant.length?`<span class="ipw">${d.mant.map(x=>`fica o seu: ${ICAMPO[x.campo]||x.campo} ${fn(x.seu,1)}`).join('; ')}</span>`:''}</div>`).join('')}</div>
+    ${outros?`<p class="sub" style="margin:4px 0 0">Mais ${outros} ${outros==1?'campo':'campos'} do CSV (sono, coração, metas…) entram nos mesmos dias.</p>`:''}`;
+    if(rel.dias.some(d=>d.parcial))h+=`<p class="sub" style="margin:4px 0 0">Hoje ainda não acabou: importe de novo mais tarde e os números de hoje são atualizados, sem duplicar.</p>`;
+  }
+  const subN=rel.dias.reduce((a,d)=>a+d.mant.length,0);if(!impEsc.substituir)impSubN=subN;
+  if(impSubN)h+=`<label class="chk"><input type="checkbox" id="ipSub"${impEsc.substituir?' checked':''}><span>Trocar também ${plural(impSubN,'valor','valores')} do Watch que já estava${impSubN==1?'':'m'} anotado${impSubN==1?'':'s'} (por você ou por uma importação antiga). Sem marcar, fica o que está anotado.</span></label>`;
+  if(rel.pesos.length)h+=`<h3>Peso e gordura</h3><div class="iptr">${rel.pesos.map(p=>`<div><div class="row" style="justify-content:space-between;gap:6px"><b>${fdw(p.data)}</b>${tag(p.status)}</div>
+    <div class="sub" style="margin:2px 0 0">${[p.vals.peso!=null&&fn(p.vals.peso,2)+' kg',p.vals.gordura!=null&&fn(p.vals.gordura,1)+'% de gordura'].filter(Boolean).join(' · ')}</div>
+    ${p.mant.length?`<span class="ipw">${p.mant.map(x=>`fica o seu: ${fn(x.seu,2)}${x.campo==='peso'?' kg':'%'}`).join('; ')}</span>`:''}</div>`).join('')}</div>`;
+  if(rel.treinos.length)h+=`<h3>Treinos</h3><div class="iptr">${rel.treinos.map(t=>`<div><div class="row" style="justify-content:space-between;gap:6px"><b>${fdw(t.data)}${t.hora?' · '+esc(t.hora):''} · ${esc(t.texto)}</b>${tag(t.status)}</div>
+    <div class="sub" style="margin:2px 0 0">→ ${esc(mN(t.mod))} · ${fdur(t.dur)}${t.kcal!=null?` · ${fn(t.kcal,0)} kcal`:''}${t.dist!=null?` · ${fn(t.dist,2)} km`:''}${t.fc!=null?` · FC média ${fn(t.fc,0)}`:''}${t.fcMax!=null?` · máx. ${fn(t.fcMax,0)}`:''}</div>
+    ${t.podeJuntar?`<label class="chk" style="margin-top:6px"><input type="checkbox" data-junta="${esc(t.id)}"${t.podeJuntar.juntar?' checked':''}><span>Juntar com o treino de ${esc(mN(t.mod))} que você registrou neste dia${t.podeJuntar.dur?` (${fdur(t.podeJuntar.dur)})`:''}. Ficam seus exercícios, WOD, esforço e anotações; entram só kcal, FC e duração que estiverem vazias.</span></label>`:''}
+    ${t.mant&&t.mant.length?`<span class="ipw">fica o seu: ${t.mant.map(x=>x.campo==='dur'?'duração':x.campo==='kcal'?'kcal':x.campo==='mod'?'modalidade':x.campo==='apple'?'tipo':'FC').join(', ')}</span>`:''}</div>`).join('')}</div>`;
+  const av=[];
+  for(const a of rel.avisos){
+    if(a.tipo==='medida')av.push(`${fd(a.data)}: você anotou ${a.campo==='peso'?fn(a.seu,2)+' kg':fn(a.seu,1)+'% de gordura'}; o Apple Watch/Saúde tem ${a.campo==='peso'?fn(a.novo,2)+' kg':fn(a.novo,1)+'%'}. Fica o seu.`);
+    else if(a.tipo==='dobro')av.push(`${fd(a.data)}: ${a.vals.passos>40000?fn(a.vals.passos,0)+' passos':''}${a.vals.passos>40000&&a.vals.mov>3000?' e ':''}${a.vals.mov>3000?fn(a.vals.mov,0)+' kcal ativas':''} parece alto. Pode ser a soma do iPhone com o Watch; compare com o app Saúde (veja a ajuda).`);
+    else if(a.tipo==='somadas')av.push(`Havia mais de uma linha do mesmo dia para ${a.campos.map(c=>ICAMPO[c]).join(' e ')}, e elas foram somadas. Se o atalho não agrupa por dia, ou junta iPhone e Watch, o total pode dobrar.`);
+  }
+  if(R.repetidas)av.push(`${plural(R.repetidas,'linha repetida entrou','linhas repetidas entraram')} uma vez só.`);
+  if(av.length)h+=`<div class="ipav" role="note"><b>Avisos</b><ul>${av.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  if(R.ignoradas.length)h+=`<details class="more"><summary>${plural(R.ignoradas.length,'linha ignorada','linhas ignoradas')}</summary><ul class="ipign">${R.ignoradas.slice(0,30).map(x=>`<li>${x.n?`Linha ${x.n}: `:''}<code>${esc(x.texto)}</code> — ${esc(x.motivo)}</li>`).join('')}</ul></details>`;
+  const keep=frm.scrollTop;$('ipBody').innerHTML=h;frm.scrollTop=keep;
+  const nada=!(n.novos+n.atualizados)&&!novos.length;$('ipGo').textContent=nada?'Ok':'Salvar';
+}
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.mapa)return;
+  const i=(S.mapaWatch||[]).findIndex(m=>m.id===t.dataset.mapa);if(i<0)return;const before=snap();
+  S.mapaWatch[i]={...S.mapaWatch[i],mod:t.value};save();renderMapa();toast(t.value?`${S.mapaWatch[i].nome}: ${modOf(t.value).nome}`:`${S.mapaWatch[i].nome}: não importar`,before)});
 
 /* ---------- forms ---------- */
 const dlg=$('dlg'),frm=$('frm');
@@ -699,10 +778,30 @@ function open(kind,id){
     ${TF.map(([k,l])=>`<label>${l}<input type="time" id="w_${k}" value="${esc(w[k]||'')}"></label>`).join('')}</div>
     <p class="sub" style="margin:0">Se o dia já tiver sido anotado, os números são atualizados.</p>`;
   }else if(kind==='wimp'){
-    h=`<h2 style="margin:0">Importar dados do Apple Watch</h2>
-    <p class="hint">Use um CSV com uma linha por dia — por exemplo, exportado por um app como o Health Auto Export, ou uma planilha sua. A primeira linha deve ter os nomes das colunas; reconheço nomes em português ou inglês: <code>Data, Movimento, Exercício, Em pé, Passos, Distância, FC em repouso, VO2 máx</code> (ou <code>Date, Active Energy, Exercise Time, Stand Hours, Step Count, Distance, Resting Heart Rate, VO2 Max</code>). Para o sono: <code>Sono, REM, Essencial, Profundo, Acordado, Hora de dormir, Hora de acordar</code> (ou <code>Sleep Analysis [Asleep/REM/Core/Deep/Awake]</code>), em horas, h:mm ou minutos (se o cabeçalho disser min). Para as calorias: <code>Calorias em repouso</code> (ou <code>Resting Energy</code>); com <code>Calorias totais</code>, o repouso é calculado. Para o coração: <code>FC em repouso, FC mínima, FC média, FC máxima, FC caminhando, Variabilidade, Recuperação</code> (ou <code>Heart Rate [Min/Avg/Max], Walking Heart Rate Average, Heart Rate Variability, Cardio Recovery</code>). Distância em km. Linhas do mesmo dia são somadas.</p>
-    <label>Arquivo CSV<input type="file" id="wFile" accept=".csv,.txt,text/csv"></label>
-    <label>…ou cole o conteúdo<textarea id="wTxt" rows="5" placeholder="Data;Movimento;Exercício;Em pé;Passos\n2026-12-16;540;42;12;9120"></textarea></label>`;
+    h=`<h2 style="margin:0">Importar do Apple Watch</h2>
+    <p class="sub" style="margin:0">Cole o texto que o atalho copiou, ou escolha um arquivo CSV. Antes de salvar, você vê uma prévia.</p>
+    <label>Texto copiado pelo atalho<textarea id="wTxt" rows="6" autocomplete="off" spellcheck="false" placeholder="passos;2026-12-18;9120&#10;ativas;2026-12-18;540&#10;peso;2026-12-18;82,4"></textarea></label>
+    <label>…ou arquivo CSV<input type="file" id="wFile" accept=".csv,.txt,text/csv,text/plain"></label>
+    <p class="sub" style="margin:0"><button type="button" class="sm ghost" data-a="watch-ajuda">Como criar o atalho no iPhone</button></p>
+    <details class="more"><summary>Formatos aceitos</summary><div class="hint" style="display:grid;gap:8px">
+    <p style="margin:0"><b>Texto do Atalhos</b>: uma linha por registro, campos separados por ponto e vírgula. Vírgula ou ponto decimal; campos vazios podem ficar em branco.</p>
+    <pre class="fmt">peso;2026-12-18;82,4
+gordura;2026-12-18;22,1
+ativas;2026-12-18;540
+repouso;2026-12-18;1700
+passos;2026-12-18;9120
+fcr;2026-12-18;58
+treino;2026-12-18 07:30;Treino de força tradicional;55;420;;128;165</pre>
+    <p style="margin:0">No treino: início; tipo; duração (min); kcal ativas; distância (km); FC média; FC máxima. A data pode vir como 2026-12-18, 18/12/2026 ou “18 de dez. de 2026”.</p>
+    <p style="margin:0"><b>CSV de dias</b> (uma linha por dia, como o do Health Auto Export ou uma planilha sua): reconheço em português ou inglês <code>Data, Movimento, Exercício, Em pé, Passos, Distância, FC em repouso, VO2 máx, Peso, Gordura corporal</code> (ou <code>Date, Active Energy, Exercise Time, Stand Hours, Step Count, Distance, Resting Heart Rate, VO2 Max, Weight, Body Fat Percentage</code>), o sono (<code>Sono, REM, Essencial, Profundo, Acordado, Hora de dormir, Hora de acordar</code> ou <code>Sleep Analysis</code>), as calorias (<code>Calorias em repouso</code> ou <code>Resting Energy</code>; com <code>Calorias totais</code>, o repouso é calculado) e o coração (<code>FC mínima, média, máxima, caminhando, Variabilidade, Recuperação</code>). Linhas do mesmo dia são somadas.</p>
+    <p style="margin:0"><b>CSV de treinos</b> do Health Auto Export: <code>Workout Type, Start, End, Duration, Active Energy, Distance, Avg Heart Rate, Max Heart Rate</code>.</p></div></details>`;
+    ft=`<p class="err" id="fErr" role="alert"></p><footer><button type="button" class="ghost" data-a="close">Cancelar</button><button class="pri" type="submit">Ver prévia</button></footer>`;
+  }else if(kind==='wprev'){
+    h=`<h2 style="margin:0" tabindex="-1" autofocus>Prévia da importação</h2><div id="ipBody"></div>`;
+    ft=`<p class="err" id="fErr" role="alert"></p><footer><button type="button" class="ghost" data-a="close">Cancelar</button><button class="pri" type="submit" id="ipGo">Salvar</button></footer>`;
+  }else if(kind==='wajuda'){
+    h=AJUDA;
+    ft=`<footer><button type="button" class="ghost" data-a="imp-watch">Colar ou escolher arquivo</button><button type="button" class="pri" data-a="close">Fechar</button></footer>`;
   }else if(kind==='danger'){
     const L=id==='legacy',c=`${S.sess.length} treinos, ${S.med.length} anotações de medidas, ${S.metas.length} metas e ${S.watch.length} dias do Apple Watch`;
     h=`<h2 style="margin:0">${L?'Começar do zero':'Apagar todos os dados'}</h2>
@@ -728,6 +827,11 @@ function open(kind,id){
   }
   frm.innerHTML=h+(ft||foot);
   if(kind==='danger')$('dOk').onchange=()=>{$('dGo').disabled=!$('dOk').checked};
+  if(kind==='wprev'){renderPrev();frm.onchange=e=>{const t=e.target;
+    if(t.dataset.tipo)impEsc.mapa={...(impEsc.mapa||{}),[t.dataset.tipo]:t.value};
+    else if(t.dataset.junta)impEsc.juntar={...(impEsc.juntar||{}),[t.dataset.junta]:t.checked};
+    else if(t.id==='ipSub')impEsc.substituir=t.checked;else return;
+    renderPrev()}}else if(frm.onchange)frm.onchange=null;
   if(kind==='meta'){const f=()=>{const t=$('gTipo').value;$('gModL').hidden=t==='medida';$('gCampoL').hidden=t!=='medida'};$('gTipo').onchange=f;f()}
   dlg.showModal();
 }
@@ -802,10 +906,17 @@ frm.addEventListener('submit',e=>{
   }else if(k==='wimp'){
     const file=$('wFile').files[0];
     (file?file.text():Promise.resolve($('wTxt').value)).then(txt=>{
-      const res=importCSV(txt);if(typeof res==='string')return err(res);
-      save();dlg.close();render();toast(`${res.n} ${res.n==1?'dia importado':'dias importados'} (${res.novos} novos, ${res.n-res.novos} atualizados)`,before);
+      if(!String(txt||'').trim())return err('Cole o texto do atalho ou escolha um arquivo.');
+      const R=Importa.ler(txt,today());if(R.erro)return err(R.erro);
+      startPrev(R);
     },()=>err('Não consegui ler o arquivo.'));
     return;
+  }else if(k==='wprev'){
+    if(!impR)return;
+    const rel=Importa.aplicar(S,impR,impEsc,impCtx()),n=rel.n;impR=null;
+    const ds=rel.dias.map(d=>d.data).sort();if(ds.length)wSel=ds.pop();
+    save();dlg.close();render();
+    toast(n.novos+n.atualizados?`Importado: ${[n.dias&&plural(n.dias,'dia','dias'),n.pesos&&plural(n.pesos,'pesagem','pesagens'),n.treinos&&plural(n.treinos,'treino','treinos')].filter(Boolean).join(', ')}${n.juntados?` (${n.juntados} ${n.juntados==1?'juntado':'juntados'} ao seu)`:''}`:'Nada mudou: tudo já estava importado',before);return;
   }else if(k==='mod'){
     const nome=$('oNome').value.trim();if(!nome)return err('Dê um nome à modalidade.');
     if(S.mods.some(m=>Dados.normName(m.nome)===Dados.normName(nome)&&m.id!==id))return err('Já existe uma modalidade com esse nome.');
@@ -844,6 +955,8 @@ document.addEventListener('click',e=>{
     case 'close':dlg.close();break;
     case 'new-watch':open('watch');break;case 'edit-watch':open('watch',id);break;case 'del-watch':del('watch','Dia excluído');break;
     case 'imp-watch':open('wimp');break;
+    case 'paste-watch':colarWatch();break;
+    case 'watch-ajuda':open('wajuda');break;
     case 'wprev':case 'wnext':{const W=sortD(S.watch),i=W.findIndex(x=>x.data===b.dataset.d),j=i+(a==='wprev'?1:-1);if(W[j]){wSel=W[j].data;renderWatch()}break}
     case 'add-ativ':$('ativs').insertAdjacentHTML('beforeend',ativRow());$('ativs').lastElementChild.querySelector('input').focus();break;
     case 'rm-ativ':{const r=b.closest('.ativ');if($('ativs').children.length>1)r.remove();else r.querySelectorAll('input').forEach(i=>i.value='');break}
@@ -1183,7 +1296,7 @@ function makeEngine(){
     setLocal:st=>{S=Dados.combine(S,st);undoSnap=null;$('undoBtn').hidden=true;quiet=true;save();quiet=false;render()},
     getMeta:()=>{const m=readMeta();return m&&m.uid===uid?{rev:m.rev,base:m.base}:null},
     setMeta:m=>{if(!lsSet(META_KEY,JSON.stringify({uid,rev:m.rev,base:m.base})))toast('Pouco espaço neste navegador para a sincronização')},
-    normalize:Dados.normalize,tooNew:Dados.tooNew,adopt:Dados.adopt,
+    normalize:Dados.normalize,tooNew:Dados.tooNew,adopt:Dados.adopt,auto:Dados.juntarImportados,
     ui:syncUi
   });
 }
