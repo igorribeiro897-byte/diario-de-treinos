@@ -106,7 +106,7 @@ function addSleep(arr){
     Object.assign(w,{sono:tot,sonoMeta:450,profundo:deep,rem,essencial:tot-deep-rem,acordado:aw,deitar:hm(bed),acordar:hm(wake)});}
 }
 
-const APP_VERSION='2026.12.19-5';
+const APP_VERSION='2026.12.19-6';
 let S,storeOk=true,lockSave=false,loadNote='';
 /* Migração: aceita dados de qualquer versão anterior sem apagar campos.
    Dados antigos (sem "v") ganham v:2; se tinham exemplos, que não eram marcados, ficam com exLegacy. */
@@ -472,7 +472,8 @@ const WK_SO=['passos','dist'];
 const wkAtual=()=>soTreinos()&&!WK_SO.includes(S.ui.wk)?'passos':S.ui.wk;
 function renderWatch(){
   const so=soTreinos();
-  ['wIntro','wsAneis','wsKcal','wsFC','wsSono'].forEach(id=>{$(id).hidden=so});$('wsTreinos').hidden=!so;
+  ['wIntro','wsAneis','wsKcal','wsFC','wsSono'].forEach(id=>{$(id).hidden=so});$('wsTreinos').hidden=!so;$('wIntroSo').hidden=!so;
+  $('wAtalhoCurto').hidden=jaImportou();
   if(so)renderWatchTreinos();else{$('ringCard').innerHTML=ringCardHTML();$('wFigs').innerHTML=wFigsHTML()}
   const wk=wkAtual();
   $('selW').innerHTML=WK.filter(([k])=>!so||WK_SO.includes(k)).map(([k,n,u])=>`<option value="${k}"${wk===k?' selected':''}>${n} (${u})</option>`).join('');
@@ -611,6 +612,8 @@ function drawSleep(svg){
   if(meta)h+=`<line x1="${L}" x2="${W-R}" y1="${y(meta)}" y2="${y(meta)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${L+4}" y="${y(meta)-6}" style="fill:var(--ink);font-weight:600">meta ${fhm(meta)}</text>`;
   svg.innerHTML=h;
 }
+// Já houve importação do Watch (neste aparelho ou em outro, pela sincronização)?
+const jaImportou=()=>[...S.watch,...S.med,...S.sess,...(S.sessoesWatch||[])].some(x=>x&&!isEx(x)&&(x.imp||x.aw||String(x.id).startsWith('ws-')));
 function renderWatchTreinos(){
   const t=today(),W=S.watch,p7=W.filter(w=>w.data>addD(t,-7)&&has(w.passos)),avg=p7.length?p7.reduce((a,w)=>a+ +w.passos,0)/p7.length:null;
   const s7=S.sess.filter(x=>x.data>addD(t,-7)),k7=s7.filter(x=>has(x.kcal)),f7=s7.filter(x=>has(x.fc)),tk=k7.reduce((a,x)=>a+ +x.kcal,0);
@@ -662,7 +665,7 @@ function renderDieta(){
   $('dFigs').innerHTML=[f('Proteína média, 7 dias',...mt(m7)),f('Proteína média, 30 dias',...mt(m30)),
     f('Dias na meta, 30 dias',m&&nm.dias?String(nm.bateu):'—',!m?'defina a meta':nm.dias?`de ${plural(nm.dias,'dia','dias')} com registro`:'sem dados'),
     f('Meta de proteína',m?fn(m,0):'—',m?'g/dia':'não definida')].join('');
-  const notas=['Dia sem refeição lançada conta como sem dados, não como zero; as médias usam só os dias com registro.'];
+  const notas=[];
   if(m7.pouco||m30.pouco)notas.unshift(m30.dias<Dieta.POUCO?`Poucos dados: só ${plural(m30.dias,'dia','dias')} com registro nos últimos 30. As médias ainda dizem pouco.`:`Poucos dados nos últimos 7 dias (${plural(m7.dias,'dia','dias')} com registro): a média de 7 dias ainda diz pouco.`);
   if(ex)notas.push('Você está vendo dados de exemplo; eles somem quando você lança a primeira refeição.');
   $('dNote').textContent=notas.join(' ');

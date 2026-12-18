@@ -143,6 +143,9 @@ pre.fmt{background:var(--card);border-radius:10px;padding:10px;font-size:13px;ov
 .dfav{display:flex;gap:8px;overflow-x:auto;padding:4px 0;margin:10px 0 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dfav::-webkit-scrollbar{display:none}
 .dfav button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--bg);font-size:15px;padding:0 14px}
 .dfav button span{color:var(--mute);font-weight:500;margin-left:2px}
+details.ajuda{margin-top:44px;padding-top:10px;border-top:1px solid var(--line);max-width:760px;color:var(--mute);font-size:15px}
+details.ajuda>summary{font-weight:600;color:var(--mute);min-height:44px;padding:10px 0}
+details.ajuda p{margin:6px 0 12px;line-height:1.5}
 .ipws{display:flex;flex-direction:column;gap:4px;font-size:14px}.ipws select{width:100%}
 .wsl{display:grid;gap:10px;margin-bottom:24px}.wsl>div{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px}
 .wsl select{grid-column:1/-1}.wsl>div>button.sm{justify-self:start}
@@ -327,21 +330,19 @@ main{padding-bottom:72px}
 
 <section id="v-evolucao" hidden><div class="band"><div class="wrap">
   <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Evolução</h2><button class="pri" data-a="new-med">Anotar medidas</button></div>
-  <p class="sub" style="margin:10px 0 0">Medidas corporais ao longo do tempo. As metas ficam em Ajustes.</p>
   <div class="row" style="margin:12px 0 8px"><select id="selMed2" aria-label="Medida exibida" style="width:auto"></select><span class="sub" id="medDelta2" style="margin:0"></span></div>
   <svg class="ch tall" data-chart="med2" role="img" aria-label="Evolução da medida selecionada"></svg>
   <div class="scroll" style="margin-top:24px"><table class="stack" id="tMed"></table></div>
+  <details class="ajuda"><summary>Ajuda</summary><p>Medidas corporais ao longo do tempo: escolha a medida acima do gráfico. As metas de medida ficam em Ajustes.</p></details>
 </div></div></section>
 
 
 <section id="v-watch" hidden><div class="band"><div class="wrap">
   <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Apple Watch</h2><div class="row"><button class="pri" data-a="paste-watch">Colar do Watch</button><button class="ghost" data-a="imp-watch">Importar arquivo</button><button class="ghost" data-a="new-watch">Anotar dia</button></div></div>
-  <p class="sub" style="margin:4px 0 0">Com um atalho do iPhone, os últimos 7 dias do app Saúde entram aqui com um toque. <button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
-  <p class="sub" id="wIntro" style="margin-top:10px;max-width:760px">No iPhone, abra o app Fitness e toque nos anéis do dia para ver Movimento, Exercício, Em pé, passos e distância. A FC em repouso e o VO₂ máx. ficam no app Saúde, em Coração. Os detalhes de cada treino (calorias e FC média) entram no próprio registro do treino.</p>
+  <p class="sub" id="wAtalhoCurto" style="margin:4px 0 0"><button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
   <div id="wsTreinos" hidden>
-    <p class="sub" style="margin-top:10px;max-width:760px">Modo “Watch só nos treinos” (em Ajustes): passos do iPhone e kcal e FC de cada treino. Anéis, sono, FC em repouso, VFC, VO₂ máx. e calorias do dia continuam guardados e voltam ao desligar a opção.</p>
-    <div id="wtConv"></div>
     <div class="figs wf" id="wtFigs"></div>
+    <div id="wtConv"></div>
     <div id="wtSoltas"></div>
     <h3>Treinos dos últimos 14 dias</h3>
     <div class="wtl" id="wtLista"></div>
@@ -407,6 +408,11 @@ main{padding-bottom:72px}
   <h2 style="margin-top:40px">Dias anotados</h2>
   <div class="scroll"><table class="stack" id="tWatch"></table></div>
   <p class="sub" id="tWatchMore" style="margin-top:10px"></p>
+  <details class="ajuda"><summary>Ajuda</summary>
+    <p>Com um atalho do iPhone, os últimos 7 dias do app Saúde entram aqui com um toque. <button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
+    <p id="wIntro">No iPhone, abra o app Fitness e toque nos anéis do dia para ver Movimento, Exercício, Em pé, passos e distância. A FC em repouso e o VO₂ máx. ficam no app Saúde, em Coração. Os detalhes de cada treino (calorias e FC média) entram no próprio registro do treino.</p>
+    <p id="wIntroSo" hidden>Modo “Watch só nos treinos” (em Ajustes): passos do iPhone e kcal e FC de cada treino. Anéis, sono, FC em repouso, VFC, VO₂ máx. e calorias do dia continuam guardados e voltam ao desligar a opção.</p>
+  </details>
 </div></div></section>
 
 <section id="v-dieta" hidden><div class="band"><div class="wrap">
@@ -421,6 +427,7 @@ main{padding-bottom:72px}
   </div>
   <h3 style="margin-top:32px">Dias</h3>
   <div id="dDias" class="ddias"></div>
+  <details class="ajuda"><summary>Ajuda</summary><p>Dia sem refeição lançada conta como “sem dados”, não como zero; as médias usam só os dias com registro. Toque em Editar num dia para corrigir refeições, aderência, plantão, suplementos e água.</p></details>
 </div></div></section>
 
 <section id="v-ajustes" hidden><div class="band"><div class="wrap">
