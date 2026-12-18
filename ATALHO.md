@@ -148,6 +148,42 @@ treino;[início];[tipo];[duração em min];[kcal ativas];[distância em km];[FC 
 
 ---
 
+## Watch só nos treinos (opcional)
+
+Se você usa o Apple Watch só para treinar e os passos vêm do iPhone, ligue **Ajustes > Apple Watch > Uso o Watch só nos treinos**. A opção sincroniza, então vale no iPhone e no iPad.
+
+Com ela ligada:
+
+- As linhas `ativas` são lidas como **kcal de treino**, não como movimento do dia. Exemplo: `ativas;Dec 11, 2026 at 10:04 AM;280`.
+- No Bloco 2, troque **Agrupar por: Dia** por **Agrupar por: Hora** (como você já faz). Assim o app sabe em que horas houve treino.
+- Use o filtro **Fonte (Source)** = seu Apple Watch, se existir. Sem ele, as kcal ativas do iPhone (de uma caminhada, por exemplo) também podem virar uma "sessão".
+- Não precisa arredondar: o app soma as horas com as casas decimais e arredonda só no fim de cada sessão. No formato em inglês, `543.217` é lido como 543,217 kcal.
+
+Como o app monta as sessões:
+
+- Horas seguidas com dados formam uma sessão. Um intervalo de **2 horas ou mais sem dados**, contado do fim de uma hora ao início da próxima, separa duas sessões. Um intervalo de 1 hora não separa.
+- Sessões com **menos de 30 kcal** são ignoradas, e a prévia avisa.
+- Uma linha de `ativas` sem hora vira a sessão do dia inteiro.
+
+Na prévia, cada sessão mostra para onde vai, e você confirma antes de salvar:
+
+- **Um treino registrado no dia:** o app sugere esse treino.
+- **Dois ou mais:** o app sugere pela ordem (a 1ª sessão vai para o 1º treino), e você pode trocar.
+- **Nenhum:** você escolhe entre criar um treino, com a modalidade que escolher e sem duração (complete depois), ou guardar a sessão para associar depois, na aba Watch.
+
+O que muda no treino:
+
+- A sessão preenche só as **kcal vazias** do treino. O que você digitou nunca é trocado.
+- Reimportar atualiza o valor importado **sem somar de novo**, também entre iPhone e iPad: a sessão tem id fixo pelo horário de início.
+
+Na aba Watch, com a opção ligada:
+
+- Aparecem os passos e as kcal e a FC de cada treino.
+- Anéis, sono, FC em repouso, VFC, VO₂ máx. e calorias do dia ficam escondidos, mas não são apagados. Ao desligar a opção, tudo volta.
+- Se houver dias com kcal ativas importadas antes como movimento do dia, a aba oferece **convertê-las em kcal de treino**. Você confere e escolhe o treino de cada dia antes de salvar. Valores digitados à mão não entram na conversão.
+
+---
+
 ## Como evitar soma dupla do iPhone e do Watch
 
 O iPhone e o Apple Watch contam **passos** e **kcal ativas** ao mesmo tempo, quando você está com os dois. O app Saúde mostra o total do dia **sem duplicar**, porque escolhe uma fonte por vez, pela ordem de prioridade. Já a ação **Buscar Amostras de Saúde** com **Agrupar por Dia** **soma todas as amostras**, de todas as fontes, segundo um guia que encontrei. Não consegui confirmar isso em documentação da Apple, então trate como provável.

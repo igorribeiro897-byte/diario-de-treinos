@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Sync = require('../sync.js');
+const Importa = require('../importa.js');
 const Dados = require('../dados.js');
 
 const mod = (id, nome) => ({ id, nome, cor: '#2347d8' });
@@ -20,7 +21,7 @@ test('sobem os registros (com versão do formato); exemplos, ui e data do backup
     med: [med('e2', '2026-11-01', 80), med('d2', '2026-12-01', 79)].map((x, i) => i ? x : { ...x, ex: true }),
     watch: [{ ...dia('2026-11-02'), ex: true }], metas: [{ id: 'g1', ex: true, tipo: 'sessoes', alvo: 4, mod: '' }] });
   const p = Dados.payload(S);
-  assert.deepEqual(Object.keys(p).sort(), ['dieta', 'dietaCfg', 'favoritos', 'fmt', 'mapaWatch', 'med', 'metas', 'modelos', 'mods', 'refeicoes', 'sess', 'suplementos', 'watch']);
+  assert.deepEqual(Object.keys(p).sort(), ['ajustes', 'dieta', 'dietaCfg', 'favoritos', 'fmt', 'mapaWatch', 'med', 'metas', 'modelos', 'mods', 'refeicoes', 'sess', 'sessoesWatch', 'suplementos', 'watch']);
   assert.equal(p.fmt, Dados.FMT);
   assert.deepEqual(ids(p.sess), ['s1']);
   assert.deepEqual(p.med.map(m => m.data), ['2026-12-01']);
@@ -436,7 +437,7 @@ test('peso repetido no mesmo dia: uma anotação por dia, sem perder outras medi
 });
 
 test('Apple Watch em dois aparelhos: importar no iPhone e no iPad não duplica nem pede para escolher', async () => {
-  const Importa = require('../importa.js');
+  // Importa já vem do topo do arquivo
   const imp = (S, txt, agora) => { Importa.aplicar(S, Importa.ler(txt, '2026-12-18'), {}, { hoje: '2026-12-18', agora, uid: () => 'novo-' + agora }); Dados.tidy(S); };
   const cloud = fakeCloud();
   const A = device(cloud, 'u1', app(), { backup: true }), B = device(cloud, 'u1', app(), { backup: true });
@@ -506,4 +507,34 @@ test('aparelho só com dieta não é "vazio": a nuvem não apaga suas refeiçõe
   const c = await cloudData(cloud, 'u1');
   assert.deepEqual(ids(c.refeicoes), ['r1']);
   assert.deepEqual(ids(c.sess), ['s1']);
+});
+
+test('Watch só nos treinos em dois aparelhos: a mesma sessão importada no iPhone e no iPad não soma nem pergunta', async () => {
+  const cloud = fakeCloud();
+  const D = '2026-12-11';
+  const A = device(cloud, 'u1', app({ sess: [sess('t1', 'm-corr', D, 50, { kcal: null })], ajustes: [{ id: 'watchTreinos', on: true }] }), { backup: true });
+  await A.run();
+  const B = device(cloud, 'u1', app(), { backup: true });
+  await B.run();
+  assert.deepEqual(B.S.ajustes, [{ id: 'watchTreinos', on: true }]);           // a opção vai para o outro aparelho
+  const linha = (h, k) => `ativas;Dec 11, 2026 at ${h};${k}`;
+  // iPhone importa no meio do treino; iPad importa depois, com a sessão completa — antes de sincronizar
+  const imp = (S, txt, agora) => Importa.aplicar(S, Importa.ler(txt, '2026-12-18', { soTreinos: true }), {}, { hoje: '2026-12-18', agora, uid: () => 'x' });
+  imp(A.S, linha('10:04 AM', 280), '2026-12-11T13:20:00.000Z');
+  imp(B.S, [linha('10:04 AM', 280), linha('11:04 AM', '300.5')].join('\n'), '2026-12-11T15:00:00.000Z');
+  assert.equal(A.S.sess[0].kcal, 280); assert.equal(B.S.sess[0].kcal, 581);
+  await A.run(); assert.equal((await B.run()).status, 'merged'); await A.run();
+  assert.deepEqual([...A.asked, ...B.asked].filter(x => x.startsWith('conflict')), []);
+  const c = await cloudData(cloud, 'u1');
+  assert.deepEqual(ids(c.sessoesWatch), ['ws-20261211-1004']);
+  assert.equal(c.sessoesWatch[0].kcal, 581);                                  // fica a importação mais recente
+  assert.equal(c.sess.find(s => s.id === 't1').kcal, 581);                     // 581, não 861
+  assert.equal(Dados.canon(Dados.payload(A.S)), Dados.canon(Dados.payload(B.S)));
+  // reimportar no iPhone o texto completo de novo: nada muda
+  imp(A.S, [linha('10:04 AM', 280), linha('11:04 AM', '300.5')].join('\n'), '2026-12-11T16:00:00.000Z');
+  assert.equal(A.S.sess.find(s => s.id === 't1').kcal, 581);
+  // ligar ou desligar a opção num aparelho chega ao outro e não mexe nos dados
+  B.S.ajustes[0].on = false; await B.run(); await A.run();
+  assert.equal(A.S.ajustes[0].on, false);
+  assert.equal(A.S.sess.find(s => s.id === 't1').kcal, 581);
 });

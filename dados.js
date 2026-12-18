@@ -9,6 +9,8 @@
  *   dia em horas diferentes se juntam sozinhos (juntarImportados); o digitado sempre vence o importado.
  * - Dieta: refeições têm id próprio; o dia da dieta tem id fixo ("d-AAAA-MM-DD") e se junta campo a campo entre
  *   aparelhos (juntarDia); a água fica por aparelho e soma.
+ * - Sessões de treino do Watch (sessoesWatch) têm id fixo pelo início ("ws-AAAAMMDD-HHMM"); reimportadas em dois
+ *   aparelhos, fica a importação mais recente. Ajustes gerais (ajustes) são itens de id fixo, como "watchTreinos".
  * - Modalidades de mesmo nome viram uma só (treinos e metas são reapontados). Modelos de treino iguais
  *   (mesmo nome, modalidade e exercícios) criados em dois aparelhos viram um só. Treinos manuais mantêm o próprio id.
  * Funciona no navegador (window.Dados) e no Node (testes).
@@ -23,8 +25,8 @@
   const V1_LISTS = ['mods', 'sess', 'med', 'metas', 'watch'];
   // Campos criados no formato 2 que uma versão do formato 1 apagava ao editar um item.
   const V2_FIELDS = { sess: ['exs', 'wod', 'modelo'], mods: ['reg'] };
-  const LISTS = ['mods', 'sess', 'med', 'metas', 'watch', 'modelos', 'mapaWatch', 'refeicoes', 'favoritos', 'dieta', 'suplementos', 'dietaCfg']; // listas que esta versão conhece
-  const CONFIG = ['mods', 'modelos', 'mapaWatch', 'favoritos', 'suplementos', 'dietaCfg'];                                  // configuração: sozinha não conta como "dados"
+  const LISTS = ['mods', 'sess', 'med', 'metas', 'watch', 'modelos', 'mapaWatch', 'refeicoes', 'favoritos', 'dieta', 'suplementos', 'dietaCfg', 'sessoesWatch', 'ajustes']; // listas que esta versão conhece
+  const CONFIG = ['mods', 'modelos', 'mapaWatch', 'favoritos', 'suplementos', 'dietaCfg', 'ajustes'];                                // configuração: sozinha não conta como "dados"
   const LOCAL = ['v', 'fmt', 'ui', 'lastBackup', 'restoredHere', 'exemplo', 'exLegacy']; // nunca sobem
   const clone = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
   const isEx = x => !!(x && typeof x === 'object' && x.ex);
@@ -128,7 +130,7 @@
    * Campo a campo: igual fica; mudou só de um lado, vale a mudança; os dois importados, vale a importação
    * mais recente; o digitado vence o importado. Dois valores digitados diferentes: conflito (devolve undefined). */
   function juntarImportados(key, l, r, b) {
-    if (!['watch', 'sess', 'med'].includes(key) || !isObj(l) || !isObj(r) || (!isObj(l.imp) && !isObj(r.imp))) return undefined;
+    if (!['watch', 'sess', 'med', 'sessoesWatch'].includes(key) || !isObj(l) || !isObj(r) || (!isObj(l.imp) && !isObj(r.imp))) return undefined;
     b = isObj(b) ? b : {};
     const li = isObj(l.imp) ? l.imp : {}, ri = isObj(r.imp) ? r.imp : {};
     const rNovo = String(ri.em || '') >= String(li.em || '');

@@ -61,18 +61,21 @@
     let s = String(x ?? '').replace(/\u2212/g, '-').replace(/[\s\u00a0\u202f]/g, '');
     const m = /-?\d[\d.,]*/.exec(s); if (!m) return null;
     s = m[0].replace(/[.,]$/, '');
-    const c = s.includes(','), d = s.includes('.'); let amb = false;
+    const c = s.includes(','), d = s.includes('.'), en = ponto === 'en'; let amb = false, alt = null;
     if (c && d) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
     else if (/^-?0[.,]\d/.test(s)) s = s.replace(',', '.');
-    else if (c) { const p = s.split(','); s = p.length > 2 ? p.join('') : p.join('.'); }
+    else if (c) { const p = s.split(','); s = p.length > 2 || (en && /^\d{3}$/.test(p[1])) ? p.join('') : p.join('.'); }   // em inglês "1,702" = 1702
     else if (d) {
       const p = s.split('.');
       if (p.length > 2) s = p.join('');
-      else if (/^-?[1-9]\d{0,2}$/.test(p[0]) && /^\d{3}$/.test(p[1])) { amb = true; s = ponto === 'dec' ? p.join('.') : p.join(''); }
+      else if (en) s = p.join('.');                                                     // em inglês o ponto é decimal: "543.217"
+      else if (/^-?[1-9]\d{0,2}$/.test(p[0]) && /^\d{3}$/.test(p[1])) { amb = true; s = ponto === 'dec' ? p.join('.') : p.join(''); alt = parseFloat(ponto === 'dec' ? p.join('') : p.join('.')); }
       else s = p.join('.');
     }
-    const n = parseFloat(s); return isFinite(n) ? { v: n, amb } : null;
+    const n = parseFloat(s); return isFinite(n) ? (amb ? { v: n, amb, alt } : { v: n, amb }) : null;
   }
+  // Datas no formato em inglês do Atalhos ("Dec 11, 2026 at 10:04 AM"): mês antes do dia, ou AM/PM.
+  const dataIngles = x => { const t = sem(x).trim(); return /^[a-z]{3,}\.?\s+\d{1,2},?\s+\d{4}/.test(t) || /\d:\d{2}(:\d{2})?\s*[ap]\.?\s?m\b/.test(t); };
   // Como o texto escreve decimais, pelos números que não são passos: vírgula decimal ("82,4") → ponto é milhar;
   // ponto decimal ("540.5", "0.512") → ponto é decimal. Sem pista, ou com as duas, vale o padrão brasileiro (milhar).
   function pistaPonto(vals) {
@@ -197,8 +200,29 @@
   const SOMA_DIA = ['mov', 'kcalRep', 'passos'];
   const vazio = () => ({ fonte: '', dias: {}, pesos: {}, treinos: [], ignoradas: [], somadas: {}, repetidas: 0, linhas: 0, erro: '' });
 
-  function lerLinhas(txt) {
-    const R = vazio(); R.fonte = 'atalho';
+  /* Watch só nos treinos (opc.soTreinos): as linhas "ativas" (por hora) são kcal de treino. Horas seguidas formam uma
+   * sessão; um intervalo de 2 horas ou mais sem dados (do fim de uma hora ao início da próxima) separa duas sessões.
+   * Sessões com menos de 30 kcal são ignoradas, com aviso. Linha de "ativas" sem hora vira a sessão do dia inteiro. */
+  const SESS_MIN = 30, SESS_GAP = 120;
+  const hm = m => `${pad(Math.floor(((m % 1440) + 1440) % 1440 / 60))}:${pad(((m % 60) + 60) % 60)}`;
+  const minDe = (data, hora) => { const [y, mo, d] = data.split('-').map(Number), [h, mi] = hora.split(':').map(Number); return Date.UTC(y, mo - 1, d, h, mi) / 60000; };
+  const wsId = (data, ini) => 'ws-' + data.replace(/-/g, '') + (ini ? '-' + ini.replace(':', '') : '');
+  function montarSessoes(am) {
+    const out = [], diaInt = {}; let cur = null;
+    const com = am.filter(a => a.hora).map(a => ({ ...a, t: minDe(a.data, a.hora) })).sort((a, b) => a.t - b.t);
+    for (const a of com) {
+      if (cur && a.t - (cur.ult + 60) < SESS_GAP) { cur.kcal += a.kcal; cur.ult = a.t; cur.horas++; }
+      else { cur = { data: a.data, ini: a.hora, t0: a.t, ult: a.t, kcal: a.kcal, horas: 1 }; out.push(cur); }
+    }
+    for (const a of am.filter(a => !a.hora)) diaInt[a.data] = (diaInt[a.data] || 0) + a.kcal;
+    const lista = out.map(x => ({ id: wsId(x.data, x.ini), data: x.data, ini: x.ini, fim: hm(x.ult + 60), horas: x.horas, kcal: Math.round(x.kcal) }))
+      .concat(Object.keys(diaInt).sort().map(d => ({ id: wsId(d), data: d, ini: null, fim: null, dia: true, kcal: Math.round(diaInt[d]) })));
+    return { sessoes: lista.filter(x => x.kcal >= SESS_MIN), pequenas: lista.filter(x => x.kcal < SESS_MIN) };
+  }
+
+  function lerLinhas(txt, opc) {
+    opc = opc || {};
+    const R = vazio(); R.fonte = 'atalho'; const amostras = [];
     const vistos = new Set(), horaPeso = {};
     const linhas = String(txt || '').replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n').map(raw => {
       const l = raw.trim(); if (!l || /^(#|\/\/)/.test(l)) return null;
@@ -207,8 +231,14 @@
       return { l, f, k: (CHAVES.find(c => c[1].test(norm(f[0]))) || [])[0] };
     });
     // pista de decimais tirada de todas as linhas reconhecidas (menos passos)
-    const pista = pistaPonto(linhas.flatMap(x => !x || !x.k || x.k === 'passos' ? [] : x.k === 'treino' ? x.f.slice(3, 8) : [x.f[2]]));
-    const lerKcal = (raw, campo) => { const r = kcalNum(raw, pista.ponto); if (!r) return null; if (r.amb && ok(campo, r.v)) anotaAmb(R, pista, raw, r.v); return r.v; };
+    const ingles = linhas.some(x => x && x.k && dataIngles(x.f[1]));
+    const pista = ingles ? { ponto: 'en', motivo: 'ingles', ex: null } : pistaPonto(linhas.flatMap(x => !x || !x.k || x.k === 'passos' ? [] : x.k === 'treino' ? x.f.slice(3, 8) : [x.f[2]]));
+    if (ingles) R.ingles = true;
+    const lerKcal = (raw, campo) => {
+      const r = kcalNum(raw, pista.ponto); if (!r) return null;
+      let v = r.v; if (r.amb && !ok(campo, v) && r.alt != null && ok(campo, r.alt)) v = r.alt;   // a outra leitura é a única plausível
+      if (r.amb && ok(campo, v)) anotaAmb(R, pista, raw, v); return v;
+    };
     linhas.forEach((x, i) => {
       if (!x) return;
       const { l, f, k } = x;
@@ -234,6 +264,7 @@
       if (k === 'gordura' && v > 0 && v <= 1) v *= 100;      // o Saúde às vezes dá 0,221
       if (!ok(k, v)) return ign('valor fora do normal');
       R.linhas++;
+      if (k === 'mov' && opc.soTreinos) { amostras.push({ data: dh.data, hora: dh.hora, kcal: v }); return; }
       if (k === 'peso' || k === 'gordura') {
         v = arred(k, v);
         const P = R.pesos[dh.data] = R.pesos[dh.data] || {}, hk = dh.data + k, hv = dh.hora || '';
@@ -245,6 +276,7 @@
       else D[k] = v;
     });
     for (const D of Object.values(R.dias)) for (const k of Object.keys(D)) D[k] = arred(k, D[k]);       // arredonda só no fim
+    if (opc.soTreinos) { const M = montarSessoes(amostras); R.sessoes = M.sessoes; R.pequenas = M.pequenas; R.soTreinos = true; }
     return R;
   }
 
@@ -337,8 +369,8 @@
   }
 
   // Lê o texto colado ou o arquivo: formato do Atalhos ou CSV.
-  function ler(txt, hoje) {
-    let R = lerLinhas(txt);
+  function ler(txt, hoje, opc) {
+    let R = lerLinhas(txt, opc);
     if (!R.linhas && !R.ignoradas.some(x => x.motivo !== 'não reconhecida')) {
       const C = lerCSV(txt);
       if (C.linhas || C.cab) R = C;   // cabeçalho de CSV reconhecido: vale o CSV (e a mensagem dele)
@@ -348,9 +380,10 @@
       for (const d of Object.keys(R.dias)) if (fut(d)) { delete R.dias[d]; R.ignoradas.push({ n: 0, texto: d, motivo: 'data no futuro' }); }
       for (const d of Object.keys(R.pesos)) if (fut(d)) { delete R.pesos[d]; R.ignoradas.push({ n: 0, texto: d, motivo: 'data no futuro' }); }
       R.treinos = R.treinos.filter(t => fut(t.data) ? (R.ignoradas.push({ n: 0, texto: t.data, motivo: 'data no futuro' }), false) : true);
+      if (R.sessoes) R.sessoes = R.sessoes.filter(t => fut(t.data) ? (R.ignoradas.push({ n: 0, texto: t.data, motivo: 'data no futuro' }), false) : true);
     }
-    const total = Object.keys(R.dias).length + Object.keys(R.pesos).length + R.treinos.length;
-    if (!total && !R.erro) R.erro = 'Não reconheci nenhum registro. Cada linha deve ser como “passos;2026-12-18;9120” ou “peso;18/12/2026;82,4”.';
+    const total = Object.keys(R.dias).length + Object.keys(R.pesos).length + R.treinos.length + (R.sessoes || []).length;
+    if (!total && !R.erro && !(R.pequenas || []).length) R.erro = 'Não reconheci nenhum registro. Cada linha deve ser como “passos;2026-12-18;9120” ou “peso;18/12/2026;82,4”.';
     R.total = total;
     return R;
   }
@@ -466,8 +499,121 @@
       rel.treinos.push({ ...base, status: st, mant: r.mant });
     }
     if (R.somadas && Object.keys(R.somadas).length) rel.avisos.push({ tipo: 'somadas', campos: Object.keys(R.somadas) });
+    if (R.sessoes && R.sessoes.length) aplicarSessoes(S, R.sessoes, esc.sessoes, { ...ctx, agora, uid }, rel);
+    if (R.pequenas && R.pequenas.length) rel.avisos.push({ tipo: 'pequenas', lista: R.pequenas });
+    if (R.conv) converterDias(S, R.sessoes || [], rel);
     return rel;
   }
 
-  return { ler, lerLinhas, lerCSV, aplicar, num, kcalNum, pistaPonto, dataHora, minutos, tipo, sugerir, TIPOS, awId };
+  /* ---------- sessões de treino do Watch (opção "Uso o Watch só nos treinos") ----------
+   * Cada sessão fica em S.sessoesWatch com id fixo pelo início ("ws-AAAAMMDD-HHMM"; do dia inteiro: "ws-AAAAMMDD"),
+   * e o treino ligado guarda ws = id da sessão. As kcal só entram no treino se estiverem vazias ou se vieram desta
+   * mesma sessão (imp.kcalWs): reimportar atualiza sem somar, e o que a pessoa digitou nunca é trocado.
+   * esc: { [idSessão]: { tipo: 'treino', id } | { tipo: 'criar', mod } | { tipo: 'guardar' } } */
+  const kcalDaSessao = (t, sid) => isObj(t.imp) && t.imp.kcalWs === sid && same(t.imp.kcal, t.kcal);
+  function soltar(t, sid) {    // desliga o treino da sessão; as kcal saem só se ainda forem as dessa sessão
+    if (kcalDaSessao(t, sid)) { delete t.kcal; const i = { ...t.imp }; delete i.kcal; delete i.kcalWs; t.imp = i; }
+    delete t.ws;
+  }
+  // Treinos do dia na ordem: pela hora de início quando todos têm; senão, na ordem em que foram registrados.
+  function treinosDoDia(S, d) {
+    const l = S.sess.filter(s => isObj(s) && !s.ex && s.data === d);
+    return l.every(s => s.ini) ? [...l].sort((a, b) => String(a.ini).localeCompare(String(b.ini))) : l;
+  }
+  function planejarSessoes(S, novas, esc) {
+    esc = esc || {};
+    const plano = {}, usados = new Set(), SW = S.sessoesWatch || [];
+    const porData = {}; for (const n of novas) (porData[n.data] = porData[n.data] || []).push(n);
+    for (const d of Object.keys(porData)) {
+      const lista = porData[d].sort((a, b) => String(a.ini || '').localeCompare(String(b.ini || ''))), tr = treinosDoDia(S, d);
+      for (const n of lista) {      // 1. o que a pessoa escolheu na prévia
+        const e = esc[n.id]; if (!isObj(e)) continue;
+        if (e.tipo === 'treino' && tr.some(t => t.id === e.id)) {
+          const outra = lista.find(o => plano[o.id] && plano[o.id].tipo === 'treino' && plano[o.id].id === e.id);
+          if (outra) plano[outra.id] = { tipo: 'guardar' };       // um treino recebe uma sessão só
+          plano[n.id] = { tipo: 'treino', id: e.id }; usados.add(e.id);
+        } else if (e.tipo === 'criar' && S.mods.some(m => m.id === e.mod)) plano[n.id] = { tipo: 'criar', mod: e.mod };
+        else if (e.tipo === 'guardar') plano[n.id] = { tipo: 'guardar' };
+      }
+      for (const n of lista) {      // 2. ligação que já existia (reimportação, outro aparelho)
+        if (plano[n.id]) continue;
+        const t = tr.find(x => x.ws === n.id);
+        if (t && !usados.has(t.id)) { plano[n.id] = { tipo: 'treino', id: t.id, sug: 'antes' }; usados.add(t.id); }
+      }
+      // 3. sugestão pela ordem: sessão k → k-ésimo treino livre do dia
+      const ocupado = t => usados.has(t.id) || (t.ws && !lista.some(n => n.id === t.ws) && SW.some(x => x.id === t.ws));
+      for (const n of lista) {
+        if (plano[n.id]) continue;
+        const t = tr.find(x => !ocupado(x));
+        if (t) { plano[n.id] = { tipo: 'treino', id: t.id, sug: 'ordem' }; usados.add(t.id); }
+        else plano[n.id] = { tipo: 'guardar', sug: 'semTreino' };
+      }
+    }
+    return plano;
+  }
+  function aplicarSessoes(S, lista, esc, ctx, rel) {
+    const agora = ctx.agora || new Date().toISOString(), uid = ctx.uid;
+    if (!Array.isArray(S.sessoesWatch)) S.sessoesWatch = [];
+    if (!Array.isArray(S.sess)) S.sess = [];
+    rel = rel || { avisos: [], n: {} };
+    rel.sessoes = rel.sessoes || []; rel.n.sessoes = rel.n.sessoes || 0;
+    const conta = st => { const k = st === 'novo' ? 'novos' : st === 'atualizado' ? 'atualizados' : 'iguais'; rel.n[k] = (rel.n[k] || 0) + 1; };
+    const ligados = sid => S.sess.filter(s => isObj(s) && s.ws === sid);
+    const novas = [];
+    for (const d of [...new Set(lista.map(x => x.data))].sort()) {
+      const doDia = lista.filter(x => x.data === d), porHora = doDia.some(x => !x.dia);
+      if (porHora) for (const v of S.sessoesWatch.filter(x => x.data === d && x.dia && !x.ex && !doDia.some(n => n.id === x.id))) {
+        ligados(v.id).forEach(t => soltar(t, v.id));                 // o total do dia é trocado pelas sessões por hora
+        S.sessoesWatch = S.sessoesWatch.filter(x => x !== v);
+        rel.avisos.push({ tipo: 'diaTrocado', data: d, kcal: v.kcal });
+      }
+      for (const n of doDia) {
+        if (n.dia && S.sessoesWatch.some(x => x.data === d && !x.dia && !x.ex)) { rel.avisos.push({ tipo: 'diaIgnorado', data: d, kcal: n.kcal }); continue; }
+        novas.push(n);
+      }
+    }
+    const plano = planejarSessoes(S, novas, esc);
+    for (const n of novas) {
+      const p = plano[n.id], vals = { data: n.data, ini: n.ini || undefined, fim: n.fim || undefined, horas: n.horas, kcal: n.kcal, dia: n.dia || undefined };
+      let it = S.sessoesWatch.find(x => x.id === n.id), st, mudou = false;
+      if (!it) { it = { id: n.id }; S.sessoesWatch.push(it); st = 'novo'; }
+      if (porImportado(it, vals, Object.keys(vals), agora, true).mudou) mudou = true;
+      for (const t of ligados(n.id)) if (!(p.tipo === 'treino' && t.id === p.id)) { soltar(t, n.id); mudou = true; }
+      let alvo = null, mant = [], criado = null;
+      if (p.tipo === 'criar') {
+        const tid = 'tw' + n.id.slice(2);
+        alvo = S.sess.find(s => s.id === tid);
+        if (!alvo) { alvo = { id: tid, data: n.data, esf: null, ativ: [], obs: '' }; S.sess.push(alvo); criado = tid; }
+        porImportado(alvo, { mod: p.mod, ini: n.ini || undefined }, ['mod', 'ini'], agora, false);
+      } else if (p.tipo === 'treino') alvo = S.sess.find(s => s.id === p.id);
+      if (alvo) {
+        if (alvo.ws !== n.id) { alvo.ws = n.id; mudou = true; }
+        if (blank(alvo.kcal) || kcalDaSessao(alvo, n.id)) {
+          if (porImportado(alvo, { kcal: n.kcal }, ['kcal'], agora, true).mudou) mudou = true;
+          if (alvo.imp.kcalWs !== n.id) { alvo.imp = { ...alvo.imp, kcalWs: n.id }; mudou = true; }
+        } else if (!same(alvo.kcal, n.kcal)) mant.push({ campo: 'kcal', seu: alvo.kcal, novo: n.kcal });
+      }
+      st = st || (mudou ? 'atualizado' : 'igual'); conta(st); rel.n.sessoes++; rel.n.mantidos = (rel.n.mantidos || 0) + mant.length;
+      rel.sessoes.push({ id: n.id, data: n.data, ini: n.ini, fim: n.fim, horas: n.horas, kcal: n.kcal, dia: !!n.dia, status: st, acao: p, alvo: alvo && alvo.id, criado, mant,
+        opcoes: treinosDoDia(S, n.data).filter(t => t.id !== criado).map(t => ({ id: t.id, mod: t.mod, ini: t.ini || null, dur: t.dur, kcal: t.kcal, ws: t.ws || null })) });
+    }
+    return rel;
+  }
+  // Dias com "ativas" importadas como movimento do dia, que podem virar kcal de treino (só com confirmação).
+  function diasParaConverter(S) {
+    return (S.watch || []).filter(w => isObj(w) && !w.ex && !blank(w.mov) && isObj(w.imp) && same(w.imp.mov, w.mov) && +w.mov >= SESS_MIN)
+      .sort((a, b) => String(a.data).localeCompare(String(b.data)))
+      .map(w => ({ id: wsId(w.data), data: w.data, ini: null, fim: null, dia: true, kcal: Math.round(+w.mov) }));
+  }
+  function converterDias(S, lista, rel) {   // tira do dia as kcal que viraram sessão
+    for (const n of lista) {
+      if (!S.sessoesWatch.some(x => x.id === n.id) && !(rel.avisos || []).some(a => a.tipo === 'diaIgnorado' && a.data === n.data)) continue;
+      const w = S.watch.find(x => !x.ex && x.data === n.data && isObj(x.imp) && same(x.imp.mov, x.mov));
+      if (!w) continue;
+      delete w.mov; const i = { ...w.imp }; delete i.mov; w.imp = i;
+    }
+  }
+
+  return { ler, lerLinhas, lerCSV, aplicar, num, kcalNum, pistaPonto, dataHora, minutos, tipo, sugerir, TIPOS, awId,
+    montarSessoes, aplicarSessoes, planejarSessoes, treinosDoDia, diasParaConverter, wsId, SESS_MIN, SESS_GAP };
 });

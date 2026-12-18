@@ -15,7 +15,7 @@ const DOW=['dom','seg','ter','qua','qui','sex','sáb'],MES=['jan','fev','mar','a
 const fd=s=>{const d=pd(s);return `${d.getDate()} ${MES[d.getMonth()]}`};
 const fdw=s=>{const d=pd(s);return `${DOW[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()]}`};
 const fn=(v,dg=1)=>v==null||isNaN(v)?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:dg});
-const fdur=m=>m<60?`${m} min`:`${Math.floor(m/60)}h${m%60?pad(m%60):''}`;
+const fdur=m=>!(m>0)?'duração a completar':m<60?`${m} min`:`${Math.floor(m/60)}h${m%60?pad(m%60):''}`;
 const hm=m=>`${pad(Math.floor(m/60)%24)}:${pad(Math.round(m)%60)}`;
 const fhm=m=>m==null||isNaN(m)?'—':`${Math.floor(Math.round(m)/60)}h${pad(Math.round(m)%60)}`;
 const durIn=m=>m==null||m===''?'':`${Math.floor(m/60)}:${pad(Math.round(m)%60)}`;
@@ -106,7 +106,7 @@ function addSleep(arr){
     Object.assign(w,{sono:tot,sonoMeta:450,profundo:deep,rem,essencial:tot-deep-rem,acordado:aw,deitar:hm(bed),acordar:hm(wake)});}
 }
 
-const APP_VERSION='2026.12.19-4';
+const APP_VERSION='2026.12.19-5';
 let S,storeOk=true,lockSave=false,loadNote='';
 /* Migração: aceita dados de qualquer versão anterior sem apagar campos.
    Dados antigos (sem "v") ganham v:2; se tinham exemplos, que não eram marcados, ficam com exLegacy. */
@@ -138,7 +138,7 @@ const isEx=x=>!!(x&&x.ex);
 const legacyEx=()=>!!(S.exLegacy&&S.exemplo);
 const exCount=()=>Dados.LISTS.flatMap(k=>Array.isArray(S[k])?S[k]:[]).filter(isEx).length;
 const showEx=()=>legacyEx()||exCount()>0;
-const ownCount=()=>legacyEx()?S.sess.length+S.med.length+S.watch.length:[...S.sess,...S.med,...S.watch,...(S.refeicoes||[]),...(S.dieta||[])].filter(x=>!isEx(x)).length;
+const ownCount=()=>legacyEx()?S.sess.length+S.med.length+S.watch.length:[...S.sess,...S.med,...S.watch,...(S.refeicoes||[]),...(S.dieta||[]),...(S.sessoesWatch||[])].filter(x=>!isEx(x)).length;
 const exTag=x=>isEx(x)?'<span class="exchip">exemplo</span>':'';
 const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
 const daysSince=iso=>{const t=new Date(iso).getTime();return iso&&!isNaN(t)?Math.max(0,Math.floor((Date.now()-t)/864e5)):null};
@@ -232,7 +232,7 @@ function render(){
   const mx=Math.max(1,...agg.map(a=>a.v));
   $('modBars').innerHTML=agg.some(a=>a.v)?agg.map(a=>`<div class="m"><span>${esc(a.m.nome)}</span><div class="bar"><i style="width:${a.v/mx*100}%;background:${esc(a.m.cor)}"></i></div><span>${fdur(a.v)} · ${a.n}×</span></div>`).join(''):empty('Sem treinos nos últimos 30 dias.');
   $('lastSess').innerHTML=S.sess.length?sessHTML(sortD(S.sess)[0],1):empty('Nenhum treino registrado.','new-sess','Registrar treino');
-  renderList();renderMed();renderMods();renderMapa();renderModelos();renderWatch();renderDieta();renderDietaAjustes();renderDados();
+  renderList();renderMed();renderMods();renderMapa();renderModelos();renderWatchAjustes();renderWatch();renderDieta();renderDietaAjustes();renderDados();
 }
 function renderList(){
   const fm=$('fMod').value;
@@ -468,14 +468,19 @@ function wFigsHTML(){
       return [['Sono por noite',av==null?'—':fhm(av),'média de 7 noites'],['Noites na meta',n7.length?ok:'—',n7.length?`de ${n7.length} na última semana`:'']]})()
   ].map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
 }
+const WK_SO=['passos','dist'];
+const wkAtual=()=>soTreinos()&&!WK_SO.includes(S.ui.wk)?'passos':S.ui.wk;
 function renderWatch(){
-  $('ringCard').innerHTML=ringCardHTML();
-  $('wFigs').innerHTML=wFigsHTML();
-  $('selW').innerHTML=WK.map(([k,n,u])=>`<option value="${k}"${S.ui.wk===k?' selected':''}>${n} (${u})</option>`).join('');
+  const so=soTreinos();
+  ['wIntro','wsAneis','wsKcal','wsFC','wsSono'].forEach(id=>{$(id).hidden=so});$('wsTreinos').hidden=!so;
+  if(so)renderWatchTreinos();else{$('ringCard').innerHTML=ringCardHTML();$('wFigs').innerHTML=wFigsHTML()}
+  const wk=wkAtual();
+  $('selW').innerHTML=WK.filter(([k])=>!so||WK_SO.includes(k)).map(([k,n,u])=>`<option value="${k}"${wk===k?' selected':''}>${n} (${u})</option>`).join('');
   const W=sortD(S.watch),max=120;
-  $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Calorias totais</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}${exTag(w)}</td>${[['mov',0],['exe',0],['pe',0],['_kt',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_kt'?`<td>${kTot(w)==null?'':fn(kTot(w),0)}</td>`:k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
-  $('tWatchMore').textContent=W.length>max?`Mostrando os ${max} dias mais recentes de ${W.length}.`:W.length?'● = três anéis fechados':'';
-  const [k,,un,dg]=WK.find(x=>x[0]===S.ui.wk)||WK[0],pts=S.watch.filter(w=>wval(w,k)!=null).sort((a,b)=>a.data.localeCompare(b.data));
+  if(so)$('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Passos</th><th>Distância (km)</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${exTag(w)}</td><td>${has(w.passos)?fn(w.passos,0):''}</td><td>${has(w.dist)?fn(w.dist,1):''}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
+  else $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Calorias totais</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}${exTag(w)}</td>${[['mov',0],['exe',0],['pe',0],['_kt',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_kt'?`<td>${kTot(w)==null?'':fn(kTot(w),0)}</td>`:k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
+  $('tWatchMore').textContent=W.length>max?`Mostrando os ${max} dias mais recentes de ${W.length}.`:W.length&&!so?'● = três anéis fechados':'';
+  const [k,,un,dg]=WK.find(x=>x[0]===wk)||WK[0],pts=S.watch.filter(w=>wval(w,k)!=null).sort((a,b)=>a.data.localeCompare(b.data));
   const dv=pts.length>1?wval(pts[pts.length-1],k)-wval(pts[0],k):0;
   $('wDelta').textContent=pts.length>1?(k==='sono'?`${dv>0?'+':'−'}${fhm(Math.abs(dv*60))}`:`${dv>0?'+':'−'}${fn(Math.abs(dv),dg)} ${un}`)+` desde ${fd(pts[0].data)}`:'';
   renderSleep();renderHR();renderKcal();
@@ -606,8 +611,25 @@ function drawSleep(svg){
   if(meta)h+=`<line x1="${L}" x2="${W-R}" y1="${y(meta)}" y2="${y(meta)}" stroke="var(--ink)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${L+4}" y="${y(meta)-6}" style="fill:var(--ink);font-weight:600">meta ${fhm(meta)}</text>`;
   svg.innerHTML=h;
 }
+function renderWatchTreinos(){
+  const t=today(),W=S.watch,p7=W.filter(w=>w.data>addD(t,-7)&&has(w.passos)),avg=p7.length?p7.reduce((a,w)=>a+ +w.passos,0)/p7.length:null;
+  const s7=S.sess.filter(x=>x.data>addD(t,-7)),k7=s7.filter(x=>has(x.kcal)),f7=s7.filter(x=>has(x.fc)),tk=k7.reduce((a,x)=>a+ +x.kcal,0);
+  $('wtFigs').innerHTML=[
+    ['Passos por dia',avg==null?'—':fn(avg,0),p7.length?`média de ${plural(p7.length,'dia','dias')} na semana`:'sem passos nos últimos 7 dias'],
+    ['Kcal em treinos',k7.length?fn(tk,0):'—',k7.length?`em ${plural(k7.length,'treino','treinos')} · 7 dias`:'nenhum treino com kcal em 7 dias'],
+    ['Por treino',k7.length?fn(tk/k7.length,0):'—',k7.length?'kcal em média · 7 dias':''],
+    ['FC média nos treinos',f7.length?fn(f7.reduce((a,x)=>a+ +x.fc,0)/f7.length,0):'—',f7.length?`bpm · ${plural(f7.length,'treino','treinos')} em 7 dias`:'anote a FC ao registrar o treino']
+  ].map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+  const cv=Importa.diasParaConverter(S);
+  $('wtConv').innerHTML=cv.length?`<div class="ipav" role="note"><b>${plural(cv.length,'dia tem','dias têm')} kcal ativas importadas como movimento do dia</b><p style="margin:4px 0 8px">São de antes desta opção. Dá para convertê-las em kcal de treino: você confere e escolhe o treino de cada dia antes de salvar.</p><button class="sm" data-a="w-conv">Converter em kcal de treino</button></div>`:'';
+  const soltas=(S.sessoesWatch||[]).filter(x=>x&&!isEx(x)&&!S.sess.some(s=>s.ws===x.id)).sort((a,b)=>(b.data+(b.ini||'')).localeCompare(a.data+(a.ini||'')));
+  $('wtSoltas').innerHTML=soltas.length?`<h3>Sessões do Watch sem treino</h3><p class="sub" style="margin:0 0 8px;font-size:14px">Escolha o treino (ou crie um) e toque em Associar. As kcal entram só se as do treino estiverem vazias.</p><div class="wsl">${soltas.map(x=>{const tr=Importa.treinosDoDia(S,x.data);
+    return `<div><b>${fdw(x.data)} · ${x.dia?'dia inteiro':esc(x.ini)+'–'+esc(x.fim)}</b><span>${fn(x.kcal,0)} kcal</span><select data-wsl="${esc(x.id)}" aria-label="Treino para a sessão de ${esc(fd(x.data))}">${tr.length?`<optgroup label="Treinos deste dia">${tr.map(o=>opt('t:'+o.id,`${modOf(o.mod).nome}${o.ini?' '+o.ini:''}${o.dur?' · '+fdur(+o.dur):''}`)).join('')}</optgroup>`:''}<optgroup label="Criar treino">${S.mods.filter(m=>!isEx(m)).map(m=>opt('c:'+m.id,`Criar treino de ${m.nome}`)).join('')}</optgroup></select><button class="sm" data-a="ws-assoc" data-id="${esc(x.id)}">Associar</button><button class="ic" data-a="ws-del" data-id="${esc(x.id)}" aria-label="Descartar sessão">×</button></div>`}).join('')}</div>`:'';
+  const tr=sortD(S.sess.filter(x=>x.data>addD(t,-14)));
+  $('wtLista').innerHTML=tr.length?tr.map(s=>{const m=modOf(s.mod);return `<div><span class="wtd">${fdw(s.data)}${s.ini?' · '+esc(s.ini):''}</span><span class="chip" style="background:${esc(m.cor)}22"><i class="dot" style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span>${exTag(s)}<span class="wtv">${has(s.kcal)?`<b>${fn(s.kcal,0)}</b> kcal${s.ws&&s.imp&&s.imp.kcalWs===s.ws?' <span class="awtag" title="Kcal da sessão do Watch">Watch</span>':''}`:'kcal —'} · ${has(s.fc)?`FC <b>${fn(s.fc,0)}</b>${has(s.fcMax)?`/${fn(s.fcMax,0)}`:''} bpm`:'FC —'} · ${fdur(+s.dur)}</span></div>`}).join(''):'<p class="sub">Nenhum treino nos últimos 14 dias.</p>';
+}
 function drawWLine(svg){
-  const [k,n,un]=WK.find(x=>x[0]===S.ui.wk)||WK[0];
+  const [k,n,un]=WK.find(x=>x[0]===wkAtual())||WK[0];
   lineChart(svg,S.watch.filter(w=>wval(w,k)!=null).map(w=>({t:pd(w.data).getTime(),v:wval(w,k),d:w.data})).sort((a,b)=>a.t-b.t),un,null,`Sem dados de ${n.toLowerCase()} ainda`);
 }
 /* ---------- dieta (cálculos em dieta.js) ---------- */
@@ -667,14 +689,28 @@ function renderDietaAjustes(){
 function toggleDia(fn2,msg){const before=snap(),d=diaReg(today());fn2(d);save();render();toast(msg(d),before)}
 $('dAguaOn').addEventListener('change',e=>{const before=snap();setCfg('agua',{on:e.target.checked});save();render();toast(e.target.checked?'Água aparece no Início':'Água escondida do Início',before)});
 
+/* ---------- ajustes gerais sincronizados (lista "ajustes", itens de id fixo) ---------- */
+const ajuste=id=>(S.ajustes||[]).find(x=>x&&x.id===id&&!isEx(x))||{};
+function setAjuste(id,o){S.ajustes=Array.isArray(S.ajustes)?S.ajustes:[];const i=S.ajustes.findIndex(x=>x&&x.id===id),n={...(i>=0?S.ajustes[i]:{}),id,...o};if(i>=0)S.ajustes[i]=n;else S.ajustes.push(n)}
+const soTreinos=()=>!!ajuste('watchTreinos').on;
+$('wSoTreinos').addEventListener('change',e=>{const before=snap();setAjuste('watchTreinos',{on:e.target.checked});save();render();
+  toast(e.target.checked?'Watch só nos treinos: kcal ativas viram kcal de treino':'Watch completo de novo: anéis, sono e o resto voltaram',before)});
+function renderWatchAjustes(){
+  $('wSoTreinos').checked=soTreinos();
+  const cv=Importa.diasParaConverter(S);
+  $('wConvAj').innerHTML=soTreinos()&&cv.length?`<p class="sub" style="margin:10px 0 6px">${plural(cv.length,'dia tem','dias têm')} kcal ativas importadas como movimento do dia, de antes desta opção.</p><button class="sm ghost" data-a="w-conv">Converter em kcal de treino</button>`:'';
+}
+
 /* ---------- importação do Apple Watch (texto do Atalhos ou CSV; regras em importa.js) ---------- */
 let impR=null,impEsc={},impSubN=0;
+const lerWatch=t=>Importa.ler(t,today(),{soTreinos:soTreinos()});
 const impCtx=()=>({hoje:today(),agora:new Date().toISOString(),uid,cores:COLORS});
 function startPrev(R){impR=R;impEsc={};impSubN=0;open('wprev')}
+const wsEsc=v=>v.startsWith('t:')?{tipo:'treino',id:v.slice(2)}:v.startsWith('c:')?{tipo:'criar',mod:v.slice(2)}:{tipo:'guardar'};
 async function colarWatch(){
   let t='',falhou=false;
   try{t=await navigator.clipboard.readText()}catch(e){falhou=true}
-  if(t&&t.trim()){const R=Importa.ler(t,today());if(!R.erro)return startPrev(R);
+  if(t&&t.trim()){const R=lerWatch(t);if(!R.erro)return startPrev(R);
     open('wimp');$('wTxt').value=t;$('fErr').textContent='O que está copiado não parece o texto do atalho. '+R.erro;return}
   open('wimp');$('fErr').textContent=falhou||!navigator.clipboard?'Não deu para ler a área de transferência aqui. Toque e segure na caixa abaixo e escolha Colar.':'Não há texto copiado. Rode o atalho e toque de novo em Colar do Watch, ou cole abaixo.';
   $('wTxt').focus();
@@ -707,6 +743,9 @@ const AJUDA=`<h2 style="margin:0" tabindex="-1" autofocus>Atalho do iPhone para 
 <p class="hnote">Não consegui confirmar uma ação nativa do Atalhos que liste os treinos na versão atual do iOS (as fontes divergem).</p>
 <p>Opções: exportar o CSV de treinos do app <b>Health Auto Export</b> e escolher o arquivo aqui; usar uma ação de treinos de apps como <b>Actions</b> ou <b>Toolbox Pro</b>, com o mesmo formato (não testei); ou registrar à mão. Arredonde também as kcal do treino. Duração em segundos? Escreva “s” depois do número.</p>
 <p>Na primeira vez que um tipo aparece, a prévia pergunta qual modalidade ele é (força tradicional e funcional → Musculação; Cross training e HIIT → CrossFit). A escolha fica guardada e sincroniza. Dá para mudar em Ajustes.</p>
+<h3>Watch só nos treinos</h3>
+<p>Se você usa o Watch só para treinar, ligue <b>Ajustes → Apple Watch → Uso o Watch só nos treinos</b>. No bloco das kcal ativas, use <b>Agrupar por: Hora</b> e, se existir, o filtro <b>Fonte</b> = seu Apple Watch. Não precisa arredondar.</p>
+<p>Horas seguidas viram uma sessão de treino; 2 horas ou mais sem dados separam duas sessões; menos de 30 kcal é ignorado. Na prévia, você confere para qual treino do dia vai cada sessão, ou cria um treino, ou guarda para associar depois. Só as kcal vazias do treino são preenchidas, e reimportar não soma de novo.</p>
 <h3>Soma dupla do iPhone e do Watch</h3>
 <p>Os dois contam passos e kcal ativas ao mesmo tempo. O app Saúde mostra o total sem duplicar, mas, segundo um guia que encontrei (não confirmado pela Apple), <b>Agrupar por Dia</b> soma todas as fontes. Para evitar:</p>
 <ul>
@@ -726,8 +765,9 @@ function renderPrev(){
   const tag=st=>`<span class="ipst ${esc(st)}">${IST[st]||esc(st)}</span>`;
   const v=(x,dg=0,u='')=>x==null||x===''?'—':fn(x,dg)+u;
   const mN=id=>id===''?'não importar':((T.mods.find(m=>m.id===id)||{}).nome||'—');
-  const parts=[rel.dias.length&&plural(rel.dias.length,'dia do Watch','dias do Watch'),rel.pesos.length&&plural(rel.pesos.length,'pesagem','pesagens'),rel.treinos.length&&plural(rel.treinos.length,'treino','treinos')].filter(Boolean);
-  let h=`<p class="sub" style="margin:0">${R.fonte==='csv'?'Arquivo CSV':'Texto do atalho'}: ${parts.join(', ')}. Nada foi salvo ainda.</p>
+  const SW=rel.sessoes||[];
+  const parts=[rel.dias.length&&plural(rel.dias.length,'dia do Watch','dias do Watch'),rel.pesos.length&&plural(rel.pesos.length,'pesagem','pesagens'),rel.treinos.length&&plural(rel.treinos.length,'treino','treinos'),SW.length&&plural(SW.length,'sessão de treino','sessões de treino')].filter(Boolean);
+  let h=`<p class="sub" style="margin:0">${R.conv?`Converter em kcal de treino: ${plural(SW.length,'dia','dias')} com kcal ativas importadas como movimento do dia`:`${R.fonte==='csv'?'Arquivo CSV':'Texto do atalho'}: ${parts.join(', ')||'nada para importar'}`}. Nada foi salvo ainda.</p>
   <div class="ipsum"><span><b>${n.novos}</b> ${n.novos==1?'novo':'novos'}</span><span><b>${n.atualizados}</b> ${n.atualizados==1?'atualizado':'atualizados'}</span><span><b>${n.iguais}</b> sem mudança</span></div>`;
   const novos=rel.tipos.filter(t=>!t.conhecido);
   if(novos.length)h+=`<fieldset class="ipq"><legend>Primeira vez: qual modalidade é cada tipo de treino?</legend>${novos.map(t=>{const c=impEsc.mapa&&impEsc.mapa[t.id]!==undefined?impEsc.mapa[t.id]:t.escolha;
@@ -751,10 +791,24 @@ function renderPrev(){
     <div class="sub" style="margin:2px 0 0">→ ${esc(mN(t.mod))} · ${fdur(t.dur)}${t.kcal!=null?` · ${fn(t.kcal,0)} kcal`:''}${t.dist!=null?` · ${fn(t.dist,2)} km`:''}${t.fc!=null?` · FC média ${fn(t.fc,0)}`:''}${t.fcMax!=null?` · máx. ${fn(t.fcMax,0)}`:''}</div>
     ${t.podeJuntar?`<label class="chk" style="margin-top:6px"><input type="checkbox" data-junta="${esc(t.id)}"${t.podeJuntar.juntar?' checked':''}><span>Juntar com o treino de ${esc(mN(t.mod))} que você registrou neste dia${t.podeJuntar.dur?` (${fdur(t.podeJuntar.dur)})`:''}. Ficam seus exercícios, WOD, esforço e anotações; entram só kcal, FC e duração que estiverem vazias.</span></label>`:''}
     ${t.mant&&t.mant.length?`<span class="ipw">fica o seu: ${t.mant.map(x=>x.campo==='dur'?'duração':x.campo==='kcal'?'kcal':x.campo==='mod'?'modalidade':x.campo==='apple'?'tipo':'FC').join(', ')}</span>`:''}</div>`).join('')}</div>`;
+  if(SW.length){
+    const rot=o=>`${mN(o.mod)}${o.ini?' '+o.ini:''}${o.dur?' · '+fdur(+o.dur):''}`;
+    h+=`<h3>${R.conv?'Para onde vai cada dia':'Sessões de treino do Watch'}</h3><p class="sub" style="margin:0 0 8px;font-size:14px">${R.conv?'As kcal saem do movimento do dia e entram no treino escolhido (só se as kcal dele estiverem vazias).':'Kcal ativas por hora, juntadas em sessões: um intervalo de 2 horas ou mais sem dados separa duas. Entram só nas kcal vazias do treino.'}</p>
+    <div class="iptr">${SW.map(x=>{const a=x.acao,v=a.tipo==='treino'?'t:'+a.id:a.tipo==='criar'?'c:'+a.mod:'g';
+      const nota=a.tipo==='criar'?'Cria um treino sem duração: complete depois.':a.sug==='semTreino'?'Nenhum treino registrado neste dia: crie um ou guarde para associar depois.':a.sug==='ordem'&&x.opcoes.length>1?'Sugerido pela ordem dos treinos do dia. Troque se precisar.':a.sug==='antes'?'Já estava ligada a este treino.':'';
+      return `<div><div class="row" style="justify-content:space-between;gap:6px"><b>${fdw(x.data)} · ${x.dia?'dia inteiro':esc(x.ini)+'–'+esc(x.fim)}</b>${tag(x.status)}</div>
+      <div class="sub" style="margin:2px 0 6px">${fn(x.kcal,0)} kcal${x.horas?` · ${plural(x.horas,'hora','horas')} com dados`:''}</div>
+      <label class="ipws">Vai para<select data-ws="${esc(x.id)}">${x.opcoes.length?`<optgroup label="Treinos deste dia">${x.opcoes.map(o=>opt('t:'+o.id,rot(o),v==='t:'+o.id)).join('')}</optgroup>`:''}<optgroup label="Criar treino">${S.mods.filter(m=>!isEx(m)).map(m=>opt('c:'+m.id,`Criar treino de ${m.nome}`,v==='c:'+m.id)).join('')}</optgroup>${opt('g','Guardar para associar depois',v==='g')}</select></label>
+      ${nota?`<p class="sub" style="margin:4px 0 0;font-size:14px">${esc(nota)}</p>`:''}
+      ${x.mant.length?`<span class="ipw">fica o seu: ${fn(x.mant[0].seu,0)} kcal</span>`:''}</div>`}).join('')}</div>`;
+  }
   const av=[];
   for(const a of rel.avisos){
     if(a.tipo==='medida')av.push(`${fd(a.data)}: você anotou ${a.campo==='peso'?fn(a.seu,2)+' kg':fn(a.seu,1)+'% de gordura'}; o Apple Watch/Saúde tem ${a.campo==='peso'?fn(a.novo,2)+' kg':fn(a.novo,1)+'%'}. Fica o seu.`);
     else if(a.tipo==='dobro')av.push(`${fd(a.data)}: ${a.vals.passos>40000?fn(a.vals.passos,0)+' passos':''}${a.vals.passos>40000&&a.vals.mov>3000?' e ':''}${a.vals.mov>3000?fn(a.vals.mov,0)+' kcal ativas':''} parece alto. Pode ser a soma do iPhone com o Watch; compare com o app Saúde (veja a ajuda).`);
+    else if(a.tipo==='pequenas')av.push(`${a.lista.length==1?'Uma sessão com menos de 30 kcal foi ignorada':`${a.lista.length} sessões com menos de 30 kcal foram ignoradas`}: ${a.lista.slice(0,4).map(x=>`${fd(x.data)}${x.ini?' '+x.ini:''} (${fn(x.kcal,0)} kcal)`).join(', ')}${a.lista.length>4?'…':''}.`);
+    else if(a.tipo==='diaTrocado')av.push(`${fd(a.data)}: o total do dia (${fn(a.kcal,0)} kcal, convertido antes) foi trocado pelas sessões por hora, sem somar.`);
+    else if(a.tipo==='diaIgnorado')av.push(R.conv?`${fd(a.data)}: o dia já tem sessões por hora; as ${fn(a.kcal,0)} kcal do movimento do dia saem sem contar de novo.`:`${fd(a.data)}: as ${fn(a.kcal,0)} kcal sem hora não entram, porque o dia já tem sessões por hora.`);
     else if(a.tipo==='somadas')av.push(`Havia mais de uma linha do mesmo dia para ${a.campos.map(c=>ICAMPO[c]).join(' e ')}, e elas foram somadas. Se o atalho não agrupa por dia, ou junta iPhone e Watch, o total pode dobrar.`);
   }
   if(R.ambiguos){const A=R.ambiguos,dec=A.ponto==='dec',lidos=A.ex.map(x=>`“${x.texto}” → ${fn(x.v,3)} kcal`).join('; ');
@@ -940,6 +994,7 @@ treino;2026-12-18 07:30;Treino de força tradicional;55;420;;128;165</pre>
   if(kind==='wprev'){renderPrev();frm.onchange=e=>{const t=e.target;
     if(t.dataset.tipo)impEsc.mapa={...(impEsc.mapa||{}),[t.dataset.tipo]:t.value};
     else if(t.dataset.junta)impEsc.juntar={...(impEsc.juntar||{}),[t.dataset.junta]:t.checked};
+    else if(t.dataset.ws)impEsc.sessoes={...(impEsc.sessoes||{}),[t.dataset.ws]:wsEsc(t.value)};
     else if(t.id==='ipSub')impEsc.substituir=t.checked;else return;
     renderPrev()}}else if(frm.onchange)frm.onchange=null;
   if(kind==='meta'){const f=()=>{const t=$('gTipo').value;$('gModL').hidden=t==='medida';$('gCampoL').hidden=t!=='medida'};$('gTipo').onchange=f;f()}
@@ -1017,16 +1072,17 @@ frm.addEventListener('submit',e=>{
     const file=$('wFile').files[0];
     (file?file.text():Promise.resolve($('wTxt').value)).then(txt=>{
       if(!String(txt||'').trim())return err('Cole o texto do atalho ou escolha um arquivo.');
-      const R=Importa.ler(txt,today());if(R.erro)return err(R.erro);
+      const R=lerWatch(txt);if(R.erro)return err(R.erro);
       startPrev(R);
     },()=>err('Não consegui ler o arquivo.'));
     return;
   }else if(k==='wprev'){
     if(!impR)return;
-    const rel=Importa.aplicar(S,impR,impEsc,impCtx()),n=rel.n;impR=null;
+    const impConv=!!impR.conv,rel=Importa.aplicar(S,impR,impEsc,impCtx()),n=rel.n;impR=null;
     const ds=rel.dias.map(d=>d.data).sort();if(ds.length)wSel=ds.pop();
     save();dlg.close();render();
-    toast(n.novos+n.atualizados?`Importado: ${[n.dias&&plural(n.dias,'dia','dias'),n.pesos&&plural(n.pesos,'pesagem','pesagens'),n.treinos&&plural(n.treinos,'treino','treinos')].filter(Boolean).join(', ')}${n.juntados?` (${n.juntados} ${n.juntados==1?'juntado':'juntados'} ao seu)`:''}`:'Nada mudou: tudo já estava importado',before);return;
+    if(impConv){toast(`Convertido: ${plural(rel.n.sessoes||0,'dia','dias')} em kcal de treino`,before);return}
+    toast(n.novos+n.atualizados?`Importado: ${[n.dias&&plural(n.dias,'dia','dias'),n.pesos&&plural(n.pesos,'pesagem','pesagens'),n.treinos&&plural(n.treinos,'treino','treinos'),n.sessoes&&plural(n.sessoes,'sessão de treino','sessões de treino')].filter(Boolean).join(', ')}${n.juntados?` (${n.juntados} ${n.juntados==1?'juntado':'juntados'} ao seu)`:''}`:'Nada mudou: tudo já estava importado',before);return;
   }else if(k==='dprot'){
     const g=Calc.parseNum($('dpG').value),nome=$('dpNome').value.trim(),data=id||today();
     if(g==null||!(g>0))return err('Digite os gramas de proteína, como 30.');if(g>300)return err('Confira: use gramas de proteína (até 300).');
@@ -1104,6 +1160,12 @@ document.addEventListener('click',e=>{
     case 'close':dlg.close();break;
     case 'new-watch':open('watch');break;case 'edit-watch':open('watch',id);break;case 'del-watch':del('watch','Dia excluído');break;
     case 'imp-watch':open('wimp');break;
+    case 'w-conv':{const l=Importa.diasParaConverter(S);if(!l.length){toast('Nada para converter');break}
+      startPrev({fonte:'conv',conv:true,dias:{},pesos:{},treinos:[],ignoradas:[],somadas:{},repetidas:0,linhas:l.length,sessoes:l,total:l.length,erro:''});break}
+    case 'ws-assoc':{const it=(S.sessoesWatch||[]).find(x=>x.id===b.dataset.id),sel=document.querySelector(`select[data-wsl="${CSS.escape(b.dataset.id)}"]`);if(!it||!sel)break;
+      const before=snap(),e=wsEsc(sel.value),rel=Importa.aplicarSessoes(S,[it],{[it.id]:e},impCtx()),r=(rel.sessoes||[])[0];save();render();
+      toast(!r?'O dia já tem sessões por hora; esta não foi associada':e.tipo==='criar'?`Treino de ${modOf(e.mod).nome} criado com ${fn(it.kcal,0)} kcal`:r.mant.length?`Associada; fica o seu: ${fn(r.mant[0].seu,0)} kcal`:`Associada: ${fn(it.kcal,0)} kcal no treino`,before);break}
+    case 'ws-del':{const before=snap();S.sessoesWatch=(S.sessoesWatch||[]).filter(x=>x.id!==b.dataset.id);save();render();toast('Sessão descartada',before);break}
     case 'paste-watch':colarWatch();break;
     case 'd-fav':{const f=(S.favoritos||[]).find(x=>x.id===id);if(!f)break;const before=snap();lancar(f.g,f.nome,f.id);save();render();
       toast(`${f.nome}: +${gtxt(f.g)} · hoje ${gtxt(Dieta.proteina(DF(),today()))}`,before);break}
@@ -1388,8 +1450,8 @@ async function logout(){
 }
 
 /* conflitos */
-const KIND={sess:'Treino',med:'Medidas',metas:'Meta',mods:'Modalidade',watch:'Dia do Apple Watch',modelos:'Modelo de treino',mapaWatch:'Tipo do Apple Watch',refeicoes:'Refeição',dieta:'Dia da dieta',favoritos:'Favorito',suplementos:'Suplemento',dietaCfg:'Ajuste da dieta'};
-const FIELD={g:'proteína (g)',ader:'aderência',plantao:'plantão',sup:'suplementos',agua:'água',hora:'hora',texto:'texto',on:'ligado',data:'data',mod:'modalidade',dur:'duração',esf:'esforço',kcal:'calorias',fc:'FC média',fcMax:'FC máxima',z:'zonas',ativ:'atividades',obs:'observações',
+const KIND={sess:'Treino',med:'Medidas',metas:'Meta',mods:'Modalidade',watch:'Dia do Apple Watch',modelos:'Modelo de treino',mapaWatch:'Tipo do Apple Watch',refeicoes:'Refeição',dieta:'Dia da dieta',favoritos:'Favorito',suplementos:'Suplemento',dietaCfg:'Ajuste da dieta',sessoesWatch:'Sessão de treino do Watch',ajustes:'Ajuste'};
+const FIELD={ws:'sessão do Watch',ini:'início',fim:'fim',horas:'horas com dados',g:'proteína (g)',ader:'aderência',plantao:'plantão',sup:'suplementos',agua:'água',hora:'hora',texto:'texto',on:'ligado',data:'data',mod:'modalidade',dur:'duração',esf:'esforço',kcal:'calorias',fc:'FC média',fcMax:'FC máxima',z:'zonas',ativ:'atividades',obs:'observações',
   nome:'nome',cor:'cor',tipo:'tipo',alvo:'alvo',campo:'medida',ini:'valor inicial',criada:'criada em',
   peso:'peso',gordura:'gordura',cintura:'cintura',peito:'peito',quadril:'quadril',braco:'braço',coxa:'coxa',
   kcalRep:'calorias em repouso',mov:'movimento',movMeta:'meta de movimento',exe:'exercício',exeMeta:'meta de exercício',pe:'em pé',peMeta:'meta em pé',passos:'passos',dist:'distância',

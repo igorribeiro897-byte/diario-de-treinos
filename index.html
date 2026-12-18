@@ -143,6 +143,11 @@ pre.fmt{background:var(--card);border-radius:10px;padding:10px;font-size:13px;ov
 .dfav{display:flex;gap:8px;overflow-x:auto;padding:4px 0;margin:10px 0 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dfav::-webkit-scrollbar{display:none}
 .dfav button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--bg);font-size:15px;padding:0 14px}
 .dfav button span{color:var(--mute);font-weight:500;margin-left:2px}
+.ipws{display:flex;flex-direction:column;gap:4px;font-size:14px}.ipws select{width:100%}
+.wsl{display:grid;gap:10px;margin-bottom:24px}.wsl>div{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px}
+.wsl select{grid-column:1/-1}.wsl>div>button.sm{justify-self:start}
+.wtl{display:grid;gap:0}.wtl>div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wtl .wtd{font-weight:600;min-width:110px}.wtl .wtv{color:var(--mute);font-size:15px}
 .dfr{display:flex;gap:8px;align-items:center;margin-top:10px}.dfr .dfav{margin:0;flex:1;min-width:0}
 .dfr>button.add{flex:0 0 auto;background:var(--ink);color:var(--bg);border:1.5px solid var(--ink);padding:0 14px;font-size:15px}
 #v-inicio:not([hidden]){display:flex;flex-direction:column}
@@ -332,8 +337,16 @@ main{padding-bottom:72px}
 <section id="v-watch" hidden><div class="band"><div class="wrap">
   <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Apple Watch</h2><div class="row"><button class="pri" data-a="paste-watch">Colar do Watch</button><button class="ghost" data-a="imp-watch">Importar arquivo</button><button class="ghost" data-a="new-watch">Anotar dia</button></div></div>
   <p class="sub" style="margin:4px 0 0">Com um atalho do iPhone, os últimos 7 dias do app Saúde entram aqui com um toque. <button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
-  <p class="sub" style="margin-top:10px;max-width:760px">No iPhone, abra o app Fitness e toque nos anéis do dia para ver Movimento, Exercício, Em pé, passos e distância. A FC em repouso e o VO₂ máx. ficam no app Saúde, em Coração. Os detalhes de cada treino (calorias e FC média) entram no próprio registro do treino.</p>
-  <div class="wgrid">
+  <p class="sub" id="wIntro" style="margin-top:10px;max-width:760px">No iPhone, abra o app Fitness e toque nos anéis do dia para ver Movimento, Exercício, Em pé, passos e distância. A FC em repouso e o VO₂ máx. ficam no app Saúde, em Coração. Os detalhes de cada treino (calorias e FC média) entram no próprio registro do treino.</p>
+  <div id="wsTreinos" hidden>
+    <p class="sub" style="margin-top:10px;max-width:760px">Modo “Watch só nos treinos” (em Ajustes): passos do iPhone e kcal e FC de cada treino. Anéis, sono, FC em repouso, VFC, VO₂ máx. e calorias do dia continuam guardados e voltam ao desligar a opção.</p>
+    <div id="wtConv"></div>
+    <div class="figs wf" id="wtFigs"></div>
+    <div id="wtSoltas"></div>
+    <h3>Treinos dos últimos 14 dias</h3>
+    <div class="wtl" id="wtLista"></div>
+  </div>
+  <div class="wgrid" id="wsAneis">
     <div class="rcard" id="ringCard"></div>
     <div>
       <div class="figs wf" id="wFigs"></div>
@@ -342,7 +355,7 @@ main{padding-bottom:72px}
       <p class="sub" style="margin:6px 0 0;font-size:14px">Barra cheia: anel de Movimento fechado. Bolinha verde: os três anéis fechados.</p>
     </div>
   </div>
-  <div style="margin-top:40px">
+  <div style="margin-top:40px" id="wsKcal">
     <h2>Calorias</h2>
     <p class="sub" style="margin-top:-6px">Ativas são as do anel de Movimento; em repouso é o que o corpo gasta parado. No app Fitness, toque no anel de Movimento; no app Saúde, veja Energia ativa e Energia em repouso.</p>
     <div class="wgrid" style="margin-top:0">
@@ -355,7 +368,7 @@ main{padding-bottom:72px}
       </div>
     </div>
   </div>
-  <div style="margin-top:40px">
+  <div style="margin-top:40px" id="wsFC">
     <h2>Frequência cardíaca</h2>
     <p class="sub" style="margin-top:-6px">No app Saúde, em Coração: frequência cardíaca, em repouso, média caminhando, variabilidade e recuperação. As zonas de cada treino aparecem no resumo do treino, no app Fitness.</p>
     <div class="wgrid" style="margin-top:0">
@@ -373,7 +386,7 @@ main{padding-bottom:72px}
       </div>
     </div>
   </div>
-  <div style="margin-top:40px">
+  <div style="margin-top:40px" id="wsSono">
     <h2>Sono</h2>
     <p class="sub" style="margin-top:-6px">Cada noite fica na data em que você acordou, como no app Saúde.</p>
     <div class="wgrid" style="margin-top:0">
@@ -440,6 +453,11 @@ main{padding-bottom:72px}
         <label class="chk" style="margin-top:20px"><input type="checkbox" id="dAguaOn"><span>Mostrar água no Início (botões de +300 e +500 ml)</span></label>
         <label style="margin-top:20px">Plano alimentar (cole aqui o plano da sua nutricionista)<textarea id="dPlanoTxt" rows="6" placeholder="Café da manhã: …"></textarea></label>
         <div class="row" style="margin-top:8px"><button class="sm pri" data-a="d-save-plano">Salvar plano</button><span class="sub" id="dPlanoMsg" style="margin:0"></span></div>
+      </div>
+      <div id="secWatchAj" style="margin-bottom:40px">
+        <h2>Apple Watch</h2>
+        <label class="chk"><input type="checkbox" id="wSoTreinos"><span><b>Uso o Watch só nos treinos.</b> As kcal ativas do atalho (por hora) viram kcal de treino, e a aba Watch mostra só passos e kcal e FC por treino. Nada é apagado: ao desligar, anéis, sono e o resto voltam. Vale nos dois aparelhos.</span></label>
+        <div id="wConvAj"></div>
       </div>
       <h2>Seus dados</h2>
       <p class="sub" style="margin-top:0">Tudo fica salvo só neste aparelho, neste navegador. Guarde um backup em arquivo de vez em quando: limpar os dados do navegador apaga o histórico.</p>
