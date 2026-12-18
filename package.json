@@ -1,0 +1,6 @@
+{
+  "name": "diario-de-treinos",
+  "private": true,
+  "description": "Testes do Diário de treinos (sem dependências)",
+  "scripts": { "test": "node --test" }
+}

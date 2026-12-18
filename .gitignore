@@ -1,0 +1,8 @@
+# Nunca suba dados reais: backups, exportações do Apple Watch e cópias locais.
+*backup*.json
+diario-de-treinos*.json
+*.csv
+*.xml
+*.zip
+node_modules/
+.env*

@@ -3,9 +3,9 @@
    Por isso: todo cache daqui começa com PREFIX, só caches com esse prefixo são apagados,
    e os arquivos são buscados apenas nos caches deste app, nunca em caches.match global.
 
-   A cada nova versão do app, mude VERSION (aqui e em APP_VERSION no index.html):
+   A cada nova versão do app, mude VERSION (aqui e em APP_VERSION no app.js):
    é a mudança deste arquivo que faz o navegador baixar a versão nova e mostrar o aviso. */
-const VERSION = '2026.12.18-2';
+const VERSION = '2026.12.18-3';
 const PREFIX = 'diario-treinos-';
 const CACHE = PREFIX + 'app-' + VERSION;
 const FONTS = PREFIX + 'fontes';
@@ -14,6 +14,9 @@ const SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './app.js',
+  './dados.js',
+  './sync.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -46,6 +49,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  // Supabase (login e dados sincronizados): nunca passa pelo cache, segue direto para a rede.
+  if (url.hostname.endsWith('.supabase.co')) return;
 
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
