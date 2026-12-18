@@ -26,32 +26,44 @@ function parseDur(x,unit){x=String(x??'').trim().toLowerCase();if(!x)return null
   return Math.round(unit==='min'?n:unit==='h'?n*60:n<=16?n*60:n)}
 const parseTime=x=>{const m=/(\d{1,2}):(\d{2})/.exec(String(x||''));return m&&+m[1]<24?`${pad(+m[1])}:${m[2]}`:null};
 const MEAS=[['peso','Peso','kg'],['gordura','Gordura corporal','%'],['cintura','Cintura','cm'],['peito','Peito','cm'],['quadril','Quadril','cm'],['braco','Braço','cm'],['coxa','Coxa','cm']];
-const mInfo=k=>MEAS.find(m=>m[0]===k)||MEAS[0];
+const MSEL=[...MEAS,['gorda','Massa gorda','kg'],['magra','Massa magra','kg']];
+const mInfo=k=>MSEL.find(m=>m[0]===k)||MEAS[0];
+// Pontos de uma medida (massa gorda/magra só com peso e gordura do mesmo dia).
+const medPts=k=>k==='gorda'||k==='magra'?Calc.comp(S.med).map(c=>({d:c.d,v:c[k]})):S.med.filter(m=>m[k]!=null&&m[k]!=='').map(m=>({d:m.data,v:+m[k]})).sort((a,b)=>a.d.localeCompare(b.d));
 const COLORS=['#2347d8','#e8892a','#2a9d8f','#c2185b','#4fb3e8','#7b4bd1','#8a6d3b','#d4a017','#5a5a5a','#e0442c'];
 
 function seed(){
   let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647;
   const mods=[['Musculação','#2347d8'],['Corrida','#e8892a'],['Yoga','#2a9d8f'],['CrossFit','#c2185b']].map(([nome,cor])=>({id:uid()+nome.slice(0,2),nome,cor}));
-  const [mu,co,yo,cf]=mods.map(m=>m.id);
+  const [mu,co,yo,cf]=mods.map(m=>m.id);mods[0].reg='forca';mods[3].reg='wod';
+  const mA={id:uid()+'mA',ex:true,nome:'A',mod:mu,exs:[{n:'Supino reto',s:4,r:10,kg:null},{n:'Remada curvada',s:4,r:10,kg:null},{n:'Desenvolvimento',s:3,r:12,kg:null},{n:'Rosca direta',s:3,r:12,kg:12}]};
+  const mB={id:uid()+'mB',ex:true,nome:'B',mod:mu,exs:[{n:'Agachamento livre',s:4,r:8,kg:null},{n:'Levantamento terra',s:3,r:6,kg:null},{n:'Afundo',s:3,r:10,kg:null},{n:'Prancha',s:3,r:null,kg:null}]};
   const plan={1:mu,2:co,3:yo,4:mu,5:cf,6:co};
   const sess=[],t=today();
   for(let i=76;i>=0;i--){
     const d=addD(t,-i),w=pd(d).getDay(),m=plan[w];
     if(!m||r()<.22)continue;
     const wk=Math.floor((76-i)/7);let ativ=[],dur=0,esf=6+Math.floor(r()*3);
-    if(m===mu){const l=w===1;dur=55+Math.round(r()*15);
-      ativ=l?[['Supino reto',`4×10 · ${fn(40+Math.floor(wk/2)*2)} kg`],['Remada curvada',`4×10 · ${fn(35+Math.floor(wk/3)*2.5)} kg`],['Desenvolvimento',`3×12 · ${14+Math.floor(wk/4)*2} kg`],['Rosca direta','3×12 · 12 kg']]
-             :[['Agachamento livre',`4×8 · ${fn(60+Math.floor(wk/2)*2.5)} kg`],['Levantamento terra',`3×6 · ${80+Math.floor(wk/2)*5} kg`],['Afundo','3×10 cada perna'],['Prancha','3×45 s']];}
+    let exs=null,wod=null,modelo=null;
+    if(m===mu){const l=w===1;dur=55+Math.round(r()*15);modelo=l?mA.id:mB.id;
+      exs=l?[{n:'Supino reto',s:4,r:10,kg:40+Math.floor(wk/2)*2},{n:'Remada curvada',s:4,r:10,kg:35+Math.floor(wk/3)*2.5},{n:'Desenvolvimento',s:3,r:12,kg:14+Math.floor(wk/4)*2},{n:'Rosca direta',s:3,r:12,kg:12}]
+           :[{n:'Agachamento livre',s:4,r:8,kg:60+Math.floor(wk/2)*2.5},{n:'Levantamento terra',s:3,r:6,kg:80+Math.floor(wk/2)*5},{n:'Afundo',s:3,r:10,kg:null},{n:'Prancha',s:3,r:null,kg:null}];}
     else if(m===co){const km=(5+r()*3+wk*.12).toFixed(1).replace('.',',');const p=5.9-wk*.04;dur=Math.round(parseFloat(km.replace(',','.'))*p);
       ativ=[['Corrida contínua',`${km} km · ${Math.floor(p)}:${pad(Math.round(p%1*60))}/km`]];if(r()<.4)ativ.push(['Educativos de corrida','10 min']);}
     else if(m===yo){dur=50+Math.round(r()*10);esf=4;ativ=[['Vinyasa flow','40 min'],['Respiração e relaxamento','10 min']];}
-    else {dur=50;ativ=[['Aquecimento + mobilidade','12 min'],['WOD — 21-15-9 thruster e barra',`${8+Math.floor(r()*3)}:${pad(Math.floor(r()*60))}`],['Clean',`5×3 · ${fn(50+Math.floor(wk/2)*2.5)} kg`]];esf=8+Math.floor(r()*2);}
-    sess.push({id:uid()+i,ex:true,data:d,mod:m,dur,esf,kcal:Math.round(dur*(5.5+esf*.45)),fc:Math.round(112+esf*5+r()*8),...sessHRSample(dur,esf,r()),ativ:ativ.map(([n,d])=>({n,d})),obs:r()<.15?'Dormi pouco, rendimento abaixo.':''});
+    else {dur=50;ativ=[['Aquecimento + mobilidade','12 min']];wod={nome:'Fran (21-15-9 thruster e barra)',tipo:'For time',res:`${8+Math.floor(r()*3)}:${pad(Math.floor(r()*60))}`,rx:wk>6?'rx':'scaled'};esf=8+Math.floor(r()*2);}
+    const o={id:uid()+i,ex:true,data:d,mod:m,dur,esf,kcal:Math.round(dur*(5.5+esf*.45)),fc:Math.round(112+esf*5+r()*8),...sessHRSample(dur,esf,r()),ativ:ativ.map(([n,d])=>({n,d})),obs:r()<.15?'Dormi pouco, rendimento abaixo.':''};
+    if(exs){o.exs=exs;o.modelo=modelo}if(wod)o.wod=wod;
+    sess.push(o);
   }
   const med=[];
-  for(let k=0;k<6;k++){const d=addD(t,-75+k*14);med.push({id:uid()+k,ex:true,data:d,peso:+(82.4-k*.62-r()*.3).toFixed(1),gordura:+(22.3-k*.42).toFixed(1),cintura:+(92-k*.9).toFixed(1),peito:+(101+k*.2).toFixed(1),quadril:+(100-k*.4).toFixed(1),braco:+(34.2+k*.14).toFixed(1),coxa:+(57.5+k*.1).toFixed(1)});}
+  // pesagens 4–5 vezes por semana (com a oscilação normal do dia a dia); medidas completas a cada 14 dias
+  for(let i=75;i>=0;i--){const d=addD(t,-i),k=(75-i)/14;if(i%14!==5&&r()<.38)continue;
+    const o={id:uid()+'p'+i,ex:true,data:d,peso:+(82.4-(75-i)*.045+(r()-.5)*.9).toFixed(1)};
+    if(i%14===5)Object.assign(o,{gordura:+(22.3-k*.42).toFixed(1),cintura:+(92-k*.9).toFixed(1),peito:+(101+k*.2).toFixed(1),quadril:+(100-k*.4).toFixed(1),braco:+(34.2+k*.14).toFixed(1),coxa:+(57.5+k*.1).toFixed(1)});
+    med.push(o);}
   const metas=[{id:uid()+'a',ex:true,tipo:'sessoes',alvo:4,mod:''},{id:uid()+'b',ex:true,tipo:'minutos',alvo:240,mod:''},{id:uid()+'c',ex:true,tipo:'sessoes',alvo:2,mod:co},{id:uid()+'d',ex:true,tipo:'medida',campo:'peso',alvo:77,ini:82.4,criada:addD(t,-75)}];
-  return {v:2,mods,sess,med,metas,watch:seedWatch(sess),exemplo:true,ui:{med:'peso',wk:'passos'}};
+  return {v:2,mods,sess,med,metas,watch:seedWatch(sess),modelos:[mA,mB],exemplo:true,ui:{med:'peso',wk:'passos',wr:'90'}};
 }
 function sessHRSample(dur,esf,x){
   const hi=Math.max(0,(esf-5)/5),z5=Math.round(dur*hi*.12),z4=Math.round(dur*(.06+hi*.22)),z3=Math.round(dur*(.18+x*.1)),z2=Math.round(dur*.3),z1=Math.max(0,dur-z2-z3-z4-z5);
@@ -82,13 +94,13 @@ function addSleep(arr){
     Object.assign(w,{sono:tot,sonoMeta:450,profundo:deep,rem,essencial:tot-deep-rem,acordado:aw,deitar:hm(bed),acordar:hm(wake)});}
 }
 
-const APP_VERSION='2026.12.18-3';
+const APP_VERSION='2026.12.19-1';
 let S,storeOk=true,lockSave=false,loadNote='';
 /* Migração: aceita dados de qualquer versão anterior sem apagar campos.
    Dados antigos (sem "v") ganham v:2; se tinham exemplos, que não eram marcados, ficam com exLegacy. */
 function migrate(o){
-  for(const k of['mods','sess','med','metas','watch'])if(!Array.isArray(o[k]))o[k]=[];
-  o.ui={med:'peso',wk:'passos',...(o.ui&&typeof o.ui==='object'?o.ui:{})};
+  for(const k of['mods','sess','med','metas','watch','modelos'])if(!Array.isArray(o[k]))o[k]=[];
+  o.ui={med:'peso',wk:'passos',wr:'90',...(o.ui&&typeof o.ui==='object'?o.ui:{})};
   if(!o.v){if(o.exemplo&&![...o.sess,...o.med,...o.metas,...o.watch].some(x=>x&&x.ex))o.exLegacy=true;o.v=2}
   return o;
 }
@@ -112,7 +124,7 @@ save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 const isEx=x=>!!(x&&x.ex);
 const legacyEx=()=>!!(S.exLegacy&&S.exemplo);
-const exCount=()=>[...S.sess,...S.med,...S.metas,...S.watch].filter(isEx).length;
+const exCount=()=>[...S.sess,...S.med,...S.metas,...S.watch,...(S.modelos||[])].filter(isEx).length;
 const showEx=()=>legacyEx()||exCount()>0;
 const ownCount=()=>legacyEx()?S.sess.length+S.med.length+S.watch.length:[...S.sess,...S.med,...S.watch].filter(x=>!isEx(x)).length;
 const exTag=x=>isEx(x)?'<span class="exchip">exemplo</span>':'';
@@ -124,7 +136,7 @@ function backupWarn(){if(!ownCount())return '';const d=daysSince(S.lastBackup);
   return d>14?`Seu último backup foi há ${d} dias.`:''}
 
 const modOf=id=>S.mods.find(m=>m.id===id)||{nome:'Sem modalidade',cor:'#999'};
-const sortD=a=>a.slice().sort((x,y)=>y.data.localeCompare(x.data));
+const sortD=a=>a.slice().sort((x,y)=>y.data.localeCompare(x.data)||String(y.id).localeCompare(String(x.id)));
 
 /* ---------- toast + undo ---------- */
 let undoSnap=null,tT;
@@ -166,11 +178,16 @@ function sessHTML(s,acts){
   const m=modOf(s.mod),d=pd(s.data);
   return `<div class="s"><div class="d"><b>${d.getDate()}</b>${DOW[d.getDay()]} · ${MES[d.getMonth()]}</div>
   <div><div class="row" style="gap:4px 10px"><span class="chip" style="background:${esc(m.cor)}22"><i class="dot" style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span>${exTag(s)}<span class="meta">${fdur(+s.dur)}${s.esf?` · esforço ${esc(s.esf)}/10`:''}${s.kcal?` · ${fn(s.kcal,0)} kcal`:''}${s.fc?` · FC média ${fn(s.fc,0)} bpm`:''}${s.fcMax?` · máx. ${fn(s.fcMax,0)} bpm`:''}</span></div>
+  ${s.wod?wodHTML(s.wod):''}
+  ${s.exs?.length?`<ul>${s.exs.map(e=>{const rc=Calc.record(S.sess,e.n,e.kg,s);return `<li><b>${esc(e.n)}</b><span>${esc(exTxt(e))}${rc?`<span class="rec" title="Antes: ${fn(rc.antes)} kg">recorde</span>`:''}</span></li>`}).join('')}</ul>`:''}
   ${s.ativ?.length?`<ul>${s.ativ.map(a=>`<li><b>${esc(a.n)}</b>${a.d?`<span>${esc(a.d)}</span>`:''}</li>`).join('')}</ul>`:''}
   ${zoneBar(s.z)}
   ${s.obs?`<p class="obs">${esc(s.obs)}</p>`:''}</div>
   <div class="acts">${acts?`<button class="ic" data-a="edit-sess" data-id="${esc(s.id)}" aria-label="Editar treino">✎</button><button class="ic" data-a="del-sess" data-id="${esc(s.id)}" aria-label="Excluir treino">×</button>`:''}</div></div>`;
 }
+const exTxt=e=>[e.s&&e.r?`${e.s}×${e.r}`:e.s?`${e.s} séries`:e.r?`${e.r} reps`:'',e.kg!=null&&e.kg!==''?`${fn(e.kg,2)} kg`:''].filter(Boolean).join(' · ');
+const RX={rx:'RX',scaled:'Scaled'};
+const wodHTML=w=>`<p class="wodl"><b>WOD${w.nome?': '+esc(w.nome):''}</b>${[w.tipo,w.res,RX[w.rx]].filter(Boolean).map(x=>' · '+esc(x)).join('')}</p>`;
 const ZC=['#5ac8fa','#30d158','#ffd60a','#ff9f0a','#ff375f'];
 function zoneBar(z){if(!Array.isArray(z))return '';const t=z.reduce((a,b)=>a+(+b||0),0);if(!t)return '';
   return `<div class="zb" role="img" aria-label="Zonas de FC: ${z.map((v,i)=>`zona ${i+1} ${+v||0} min`).join(', ')}">${z.map((v,i)=>`<i style="width:${(+v||0)/t*100}%;background:${ZC[i]}"></i>`).join('')}</div><div class="zl">Zonas 1–5: ${z.map(v=>+v||0).join(' · ')} min</div>`}
@@ -187,43 +204,30 @@ function render(){
   if(isStandalone()&&!ownCount()&&!S.restoredHere)notes.push(`<div class="note"><span>Primeira vez no app instalado? Restaure o backup que você salvou no navegador.</span><button class="sm" data-a="go-restore">Restaurar backup</button></div>`);
   const bw=backupWarn();if(bw)notes.push(`<div class="note"><span>${esc(bw)}</span><button class="sm" data-a="backup">Fazer backup</button></div>`);
   $('exNote').innerHTML=notes.join('')+(storeOk?'':`<div class="note"><span>Este navegador não está deixando salvar. Seus registros se perdem ao fechar a página.</span></div>`);
-  $('hTitle').textContent=st.n?`${st.n} ${st.n==1?'treino':'treinos'} nesta semana`:'Nenhum treino nesta semana ainda';
-  const last12=S.sess.filter(s=>s.data>=addD(cw,-77));
-  const tot=last12.reduce((a,s)=>a+(+s.dur||0),0);
-  $('hSub').textContent=S.sess.length?`Nas últimas 12 semanas: ${last12.length} treinos, ${fdur(tot)} de atividade.`:'Registre seu primeiro treino para começar a ver a evolução.';
-  let streak=0;{let w=weekStats(cw).n?cw:addD(cw,-7);while(weekStats(w).n){streak++;w=addD(w,-7)}}
-  const gS=S.metas.find(g=>g.tipo==='sessoes'&&!g.mod);
-  const pts=S.med.filter(m=>m.peso!=null&&m.peso!=='').sort((a,b)=>a.data.localeCompare(b.data));
-  const pw=pts.length?+pts[pts.length-1].peso:null,dw=pts.length>1?pw-pts[0].peso:null;
-  $('figs').innerHTML=[
-    ['Treinos na semana',st.n,gS?`de ${gS.alvo}`:''],
-    ['Minutos na semana',st.min,''],
-    ['Semanas seguidas',streak,streak==1?'semana':'semanas'],
-    ['Peso atual',pw==null?'—':fn(pw),pw==null?'':`kg${dw!=null?` · ${dw>0?'+':'−'}${fn(Math.abs(dw))} desde ${fd(pts[0].data)}`:''}`]
-  ].map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+  renderHome();
   $('key').innerHTML=S.mods.map(m=>`<span><i style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span>`).join('');
   // med selects
-  for(const id of['selMed','selMed2'])$(id).innerHTML=MEAS.map(([k,n,u])=>`<option value="${k}"${S.ui.med===k?' selected':''}>${n} (${u})</option>`).join('');
-  const mp=S.med.filter(m=>m[S.ui.med]!=null&&m[S.ui.med]!=='').sort((a,b)=>a.data.localeCompare(b.data));
+  $('selMed2').innerHTML=MSEL.map(([k,n,u])=>`<option value="${k}"${S.ui.med===k?' selected':''}>${n} (${u})</option>`).join('');
+  const mp=medPts(S.ui.med);
   const [,mn,mu]=mInfo(S.ui.med);
-  const dl=mp.length>1?`${mp[mp.length-1][S.ui.med]-mp[0][S.ui.med]>0?'+':'−'}${fn(Math.abs(mp[mp.length-1][S.ui.med]-mp[0][S.ui.med]))} ${mu} desde ${fd(mp[0].data)}`:'';
-  $('medDelta').textContent=$('medDelta2').textContent=dl;
+  $('medDelta2').textContent=mp.length>1?`${mp[mp.length-1].v-mp[0].v>0?'+':'−'}${fn(Math.abs(mp[mp.length-1].v-mp[0].v))} ${mu} desde ${fd(mp[0].d)}`:'';
+  {const t12=S.sess.filter(x=>x.data>=addD(cw,-77));$('tSub').textContent=S.sess.length?`Nas últimas 12 semanas: ${t12.length} treinos, ${fdur(t12.reduce((a,x)=>a+(+x.dur||0),0))} de atividade.`:''}
   // goals
-  $('homeGoals').innerHTML=S.metas.length?S.metas.map(g=>goalHTML(g)).join('')+'<p><a href="#metas">Gerenciar metas</a></p>':empty('Defina uma meta para acompanhar aqui.','new-meta','Nova meta');
+  {const wg=S.metas.filter(g=>g.tipo!=='medida');$('homeGoals').innerHTML=wg.length?wg.map(g=>goalHTML(g)).join('')+'<p><a href="#metas">Gerenciar metas</a></p>':'<p class="sub">Sem metas semanais. <a href="#metas">Criar meta</a></p>'}
   $('goalList').innerHTML=S.metas.length?S.metas.map(g=>goalHTML(g,1)).join(''):empty('Nenhuma meta ainda. Que tal começar com 3 treinos por semana?','new-meta','Nova meta');
   // mod bars
   const from=addD(t,-29),agg=S.mods.map(m=>({m,v:S.sess.filter(s=>s.mod===m.id&&s.data>=from).reduce((a,s)=>a+(+s.dur||0),0),n:S.sess.filter(s=>s.mod===m.id&&s.data>=from).length})).sort((a,b)=>b.v-a.v);
   const mx=Math.max(1,...agg.map(a=>a.v));
   $('modBars').innerHTML=agg.some(a=>a.v)?agg.map(a=>`<div class="m"><span>${esc(a.m.nome)}</span><div class="bar"><i style="width:${a.v/mx*100}%;background:${esc(a.m.cor)}"></i></div><span>${fdur(a.v)} · ${a.n}×</span></div>`).join(''):empty('Sem treinos nos últimos 30 dias.');
-  $('recent').innerHTML=S.sess.length?sortD(S.sess).slice(0,4).map(s=>sessHTML(s,1)).join(''):empty('Nenhum treino registrado.','new-sess','Registrar treino');
-  renderList();renderMed();renderMods();renderWatch();renderDados();
+  $('lastSess').innerHTML=S.sess.length?sessHTML(sortD(S.sess)[0],1):empty('Nenhum treino registrado.','new-sess','Registrar treino');
+  renderList();renderMed();renderMods();renderModelos();renderWatch();renderDados();
 }
 function renderList(){
   const fm=$('fMod').value;
   $('fMod').innerHTML='<option value="">Todas</option>'+S.mods.map(m=>`<option value="${esc(m.id)}">${esc(m.nome)}</option>`).join('');
   $('fMod').value=S.mods.some(m=>m.id===fm)?fm:'';
   const q=$('fBusca').value.trim().toLowerCase();
-  const l=sortD(S.sess).filter(s=>(!$('fMod').value||s.mod===$('fMod').value)&&(!q||[s.obs,...(s.ativ||[]).flatMap(a=>[a.n,a.d]),modOf(s.mod).nome].join(' ').toLowerCase().includes(q)));
+  const l=sortD(S.sess).filter(s=>(!$('fMod').value||s.mod===$('fMod').value)&&(!q||[s.obs,...(s.ativ||[]).flatMap(a=>[a.n,a.d]),...(s.exs||[]).map(e=>e.n),s.wod&&s.wod.nome,modOf(s.mod).nome].join(' ').toLowerCase().includes(q)));
   if(!l.length){$('lista').innerHTML=S.sess.length?empty('Nenhum treino encontrado com esses filtros.'):empty('Seu histórico aparece aqui.','new-sess','Registrar primeiro treino');return}
   let h='',cur='';
   for(const s of l){const w=wkStart(s.data);if(w!==cur){cur=w;const g=l.filter(x=>wkStart(x.data)===w);h+=`<div class="wk">Semana de ${fd(w)}<span>${g.length} ${g.length==1?'treino':'treinos'} · ${fdur(g.reduce((a,x)=>a+(+x.dur||0),0))}</span></div>`}h+=sessHTML(s,1)}
@@ -235,6 +239,117 @@ function renderMed(){
 }
 function renderMods(){
   $('modList').innerHTML=S.mods.length?S.mods.map(m=>{const n=S.sess.filter(s=>s.mod===m.id).length;return `<div class="m"><i class="dot" style="background:${esc(m.cor)}"></i><b>${esc(m.nome)}</b><span>${n} ${n==1?'treino':'treinos'}</span><button class="ic" data-a="edit-mod" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.nome)}">✎</button><button class="ic" data-a="del-mod" data-id="${esc(m.id)}" aria-label="Excluir ${esc(m.nome)}">×</button></div>`}).join(''):empty('Cadastre suas modalidades.','new-mod','Nova modalidade');
+}
+
+/* ---------- início: emagrecimento ---------- */
+const sgn=(v,dg=1)=>v==null?'—':(v>0?'+':v<0?'−':'')+fn(Math.abs(v),dg);
+// Exemplos só entram nos cálculos enquanto não houver pesagens próprias.
+const medForCalc=()=>{const own=S.med.filter(m=>!isEx(m));return own.some(m=>has(m.peso))?own:S.med};
+const pesoGoal=()=>S.metas.find(g=>g.tipo==='medida'&&g.campo==='peso');
+function renderHome(){
+  const t=today(),g=pesoGoal(),W=Calc.summary(medForCalc(),t,g&&g.alvo);
+  let head;
+  if(W.cur!=null)head=`<div class="wbig">${fn(W.cur)}<small>kg</small></div><p class="wcap">Média dos últimos 7 dias (${W.n7} ${W.n7==1?'pesagem':'pesagens'})${W.last?` · última: ${fn(W.last.v)} kg, ${W.last.d===t?'hoje':fd(W.last.d)}`:''}</p>`;
+  else if(W.last)head=`<div class="wbig">${fn(W.last.v)}<small>kg</small></div><p class="wcap">Última pesagem, ${W.last.d===t?'hoje':fdw(W.last.d)}. Sem média de 7 dias ainda.</p>`;
+  else head=`<h1 style="margin:0">Comece pelo peso de hoje</h1><p class="wcap">Pese-se de manhã, em jejum, algumas vezes por semana. O app mostra a média de 7 dias, que oscila bem menos que a balança.</p>`;
+  $('wHead').innerHTML=head;
+  const rateTxt=W.rate==null?'—':`${sgn(W.rate,2)}`;
+  let goalBig='—',goalSmall='sem meta de peso';
+  if(W.goal){const f=W.goal.falta;goalBig=Math.abs(f)<.05?'na meta':`${fn(Math.abs(f))}`;
+    goalSmall=Math.abs(f)<.05?`meta: ${fn(W.goal.alvo)} kg`:`kg ${f>0?'a perder':'a ganhar'} até ${fn(W.goal.alvo)} kg`+(W.goal.semanas?` · ~${Math.ceil(W.goal.semanas)} sem. no ritmo atual`:'');}
+  $('figs').innerHTML=[
+    ['Em 7 dias',W.d7==null?'—':sgn(W.d7),W.d7==null?'poucos dados':'kg na média'],
+    ['Em 30 dias',W.d30==null?'—':sgn(W.d30),W.d30==null?'poucos dados':'kg na média'],
+    ['Ritmo',rateTxt,W.rate==null?'poucos dados':`kg/semana · ${sgn(W.pct,2)}% do peso`],
+    ['Meta',goalBig,goalSmall]
+  ].map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+  const why=W.count?[W.why.cur,W.why.rate||(W.d30==null?W.why.d30:null)].filter(Boolean):[];
+  $('wWhy').innerHTML=(why.length?`<ul class="why">${why.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(!g&&W.count?'<p class="wcap" style="margin:-6px 0 14px"><button type="button" class="sm ghost" data-a="meta-peso">Definir meta de peso</button></p>':'');
+  document.querySelectorAll('#wRange [data-r]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===(S.ui.wr||'90'))));
+  $('pesoMeta').hidden=!g;
+  // composição corporal
+  const days=+(S.ui.wr||90),from=addD(t,-days),C=Calc.comp(medForCalc()),cin=medForCalc().filter(m=>has(m.cintura)).map(m=>({d:m.data,cintura:+m.cintura})).sort((a,b)=>a.d.localeCompare(b.d));
+  const rl=days===365?'1 ano':days+' dias';
+  const ch=(pts,k)=>Calc.change(pts,k,from)||(pts.length?{v:+pts[pts.length-1][k],delta:null,last:pts[pts.length-1],old:true}:null);
+  const cc=ch(cin,'cintura'),cg=ch(C,'gorda'),cm=ch(C,'magra'),cp=ch(C,'gordura');
+  const cell=(nome,c,un)=>[nome,c?fn(c.v):'—',c?(c.delta!=null?`${un} · ${sgn(c.delta)} em ${rl}`:`${un} · ${c.old?'em '+fd(c.last.d):'só uma medição no período'}`):'sem medições'];
+  $('compSub').textContent=`Variação no período do gráfico (${rl}).`;
+  $('compFigs').innerHTML=[cell('Cintura',cc,'cm'),cell('Massa gorda',cg,'kg'),cell('Massa magra',cm,'kg'),cell('Gordura corporal',cp,'%')]
+    .map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+  let note='Massa gorda e magra usam o peso e a % de gordura anotados no mesmo dia.';
+  if(!C.length)note='Para ver massa gorda e magra, anote peso e % de gordura no mesmo dia (em Anotar medidas).';
+  else if(cg&&cm&&cg.delta!=null&&cm.delta!=null)note=cg.delta<0&&cm.delta>=-.2?'Bom sinal: a gordura está caindo e a massa magra se mantém.':cg.delta<0?'A gordura caiu, mas a massa magra também. Vale cuidar da proteína e manter a musculação.':'A massa gorda não caiu neste período.';
+  $('compNote').textContent=note;
+  // semana atual
+  const cw=wkStart(t),st=weekStats(cw),gS=S.metas.find(x=>x.tipo==='sessoes'&&!x.mod),gM=S.metas.find(x=>x.tipo==='minutos'&&!x.mod);
+  let streak=0;{let w=weekStats(cw).n?cw:addD(cw,-7);while(weekStats(w).n){streak++;w=addD(w,-7)}}
+  $('weekFigs').innerHTML=[['Treinos',st.n,gS?`de ${gS.alvo}`:'nesta semana'],['Minutos',st.min,gM?`de ${gM.alvo}`:'nesta semana'],['Semanas seguidas',streak,streak==1?'semana':'semanas']]
+    .map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
+}
+function drawPeso(svg){
+  const W_=svg.clientWidth,H=svg.clientHeight;if(!W_)return;
+  const t=today(),days=+(S.ui.wr||90),from=addD(t,-days+1),ws=Calc.weights(medForCalc()),pts=ws.filter(w=>w.d>=from&&w.d<=t);
+  const ma=Calc.maSeries(ws,from,t),g=pesoGoal();
+  if(pts.length<2){svg.innerHTML=`<text x="${W_/2}" y="${H/2}" text-anchor="middle">${pts.length?'Só uma pesagem neste período.':'Nenhuma pesagem neste período.'}</text><text x="${W_/2}" y="${H/2+22}" text-anchor="middle">Toque em “Peso de hoje” para começar.</text>`;return}
+  const vals=[...pts.map(p=>p.v),...ma.map(p=>p.v)];if(g&&Math.abs(g.alvo-vals[0])<15)vals.push(g.alvo);
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pd_=Math.max((hi-lo)*.12,.4);lo-=pd_;hi+=pd_;
+  const t0=pd(from).getTime(),t1=pd(t).getTime(),L=44,R=14,T=14,B=26;
+  const x=d=>L+(W_-L-R)*(pd(d).getTime()-t0)/Math.max(1,t1-t0),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let h='';
+  for(let i=0;i<=3;i++){const v=lo+(hi-lo)*i/3;h+=`<line x1="${L}" x2="${W_-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fn(v,hi-lo>8?0:1)}</text>`}
+  if(g&&g.alvo>=lo&&g.alvo<=hi){const yy=y(g.alvo);h+=`<line x1="${L}" x2="${W_-R}" y1="${yy}" y2="${yy}" stroke="var(--ok)" stroke-dasharray="5 4" stroke-width="1.5"/>`}
+  const r=pts.length>120?2.5:3.5;
+  h+=pts.map(p=>`<circle cx="${x(p.d)}" cy="${y(p.v)}" r="${r}" fill="var(--acc)" opacity=".3"><title>${fdw(p.d)}: ${fn(p.v)} kg</title></circle>`).join('');
+  if(ma.length>1)h+=`<path d="${ma.map((p,i)=>`${i?'L':'M'}${x(p.d)},${y(p.v)}`).join('')}" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  if(ma.length){const lp=ma[ma.length-1];h+=`<circle cx="${x(lp.d)}" cy="${y(lp.v)}" r="5" fill="var(--acc)"><title>Média de 7 dias em ${fdw(lp.d)}: ${fn(lp.v)} kg</title></circle>`}
+  h+=`<text x="${L}" y="${H-6}">${fd(from)}</text><text x="${W_-R}" y="${H-6}" text-anchor="end">hoje</text>`;
+  svg.innerHTML=h;
+}
+
+/* ---------- registro rápido, musculação e CrossFit ---------- */
+const REG={forca:'Musculação (séries, repetições e carga)',wod:'CrossFit (WOD)','':'Simples (duração e esforço)'};
+const regOf=m=>m?(m.reg!=null?m.reg:/muscula|forca|academia/.test(Dados.normName(m.nome))?'forca':/crossfit|wod/.test(Dados.normName(m.nome))?'wod':''):'';
+const modsByUse=()=>{const last={};for(const s of S.sess)if(!last[s.mod]||s.data>last[s.mod])last[s.mod]=s.data;return [...S.mods].sort((a,b)=>(last[b.id]||'').localeCompare(last[a.id]||''))};
+const WODT=['For time','AMRAP','EMOM','Chipper','Força / técnica','Outro'];
+const numIn=v=>v==null||v===''?'':String(v).replace('.',',');
+const exRow=(e={},hint=true)=>`<div class="exr"><input class="en" list="dlEx" placeholder="Exercício" aria-label="Exercício" value="${esc(e.n)}" autocomplete="off"><input class="es" inputmode="numeric" placeholder="Séries" aria-label="Séries" value="${esc(e.s??'')}"><input class="er" inputmode="numeric" placeholder="Reps" aria-label="Repetições" value="${esc(e.r??'')}"><input class="ek" inputmode="decimal" placeholder="kg" aria-label="Carga em kg" value="${esc(numIn(e.kg))}"><button type="button" class="ic" data-a="rm-ex" aria-label="Remover exercício">×</button>${hint?'<p class="ep"></p>':''}</div>`;
+const exHead='<div class="exh"><span>Exercício</span><span>Séries</span><span>Reps</span><span>Carga (kg)</span><span></span></div>';
+const readExs=box=>[...box.querySelectorAll('.exr')].map(r=>{const n=r.querySelector('.en').value.trim(),i=c=>{const v=Calc.parseNum(r.querySelector(c).value);return v==null?null:v};
+  return {n,s:i('.es')==null?null:Math.round(i('.es')),r:i('.er')==null?null:Math.round(i('.er')),kg:i('.ek')}}).filter(e=>e.n);
+function exHints(){
+  const box=$('exRows');if(!box)return;const ref={data:$('sData').value||today(),id:frm.dataset.id||undefined};
+  for(const r of box.querySelectorAll('.exr')){const p=r.querySelector('.ep'),n=r.querySelector('.en').value.trim();if(!p)continue;
+    const ek=r.querySelector('.ek'),kgRaw=ek.value.trim(),kg=Calc.parseNum(kgRaw);
+    if(!n){p.textContent='';continue}
+    const prev=Calc.previous(S.sess,n,ref),rc=kg!=null?Calc.record(S.sess,n,kg,ref):null;
+    ek.setCustomValidity(kgRaw&&kg==null?'Use números, como 22,5':'');
+    p.innerHTML=(prev?`Anterior: ${esc(exTxt(prev))} (${fd(prev.data)})`:'Primeira vez deste exercício.')+(rc?` · <b>Recorde! Antes: ${fn(rc.antes,2)} kg</b>`:'');}
+}
+function kindHTML(s,mod){
+  const reg=regOf(mod);
+  if(reg==='forca'){
+    const ms=(S.modelos||[]).filter(m=>!m.mod||m.mod===mod.id);const exs=s.exs||[];
+    const names=[...new Set([...S.sess.flatMap(x=>(x.exs||[]).map(e=>e.n)),...(S.modelos||[]).flatMap(m=>(m.exs||[]).map(e=>e.n))].filter(Boolean))];
+    return `<details class="more" id="sExD"${exs.length?' open':''}><summary>Exercícios${ms.length?' e modelos ('+ms.map(m=>esc(m.nome)).join(', ')+')':''}</summary>
+      ${ms.length?`<div class="row" style="margin-bottom:10px"><span class="sub" style="margin:0">Modelo:</span>${ms.map(m=>`<button type="button" class="sm ghost" data-a="use-modelo" data-id="${esc(m.id)}"${frm.dataset.modelo===m.id?' aria-pressed="true"':''}>${esc(m.nome)}</button>`).join('')}</div>`:''}
+      ${exHead}<div id="exRows" style="display:grid;gap:6px">${(exs.length?exs:[{}]).map(e=>exRow(e)).join('')}</div>
+      <div class="row" style="margin-top:8px"><button type="button" class="sm ghost" data-a="add-ex">+ Exercício</button></div>
+      <div class="row" style="margin-top:10px"><input id="mdNome" placeholder="Nome do modelo (A, B, C)" maxlength="30" style="width:auto;flex:1;min-width:160px" autocomplete="off"><button type="button" class="sm ghost" data-a="save-modelo">Salvar como modelo</button></div>
+      <datalist id="dlEx">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></details>`;
+  }
+  if(reg==='wod'){const w=s.wod||{};
+    return `<details class="more" id="sWodD"${s.wod?' open':''}><summary>WOD</summary><div class="f2">
+      <label>Nome do WOD<input id="wdNome" value="${esc(w.nome)}" placeholder="Ex.: Fran, Cindy" autocomplete="off"></label>
+      <label>Tipo<select id="wdTipo">${opt('','—',!w.tipo)}${WODT.map(x=>opt(x,x,w.tipo===x)).join('')}${w.tipo&&!WODT.includes(w.tipo)?opt(w.tipo,w.tipo,true):''}</select></label>
+      <label>Resultado<input id="wdRes" value="${esc(w.res)}" placeholder="Tempo (7:45), rounds (5+12), carga…" autocomplete="off"></label></div>
+      <fieldset class="pick" style="margin-top:10px"><legend>Versão</legend>${[['rx','RX'],['scaled','Scaled']].map(([v,l])=>`<label class="pk"><input type="radio" name="wdRx" value="${v}"${w.rx===v?' checked':''}><span>${l}</span></label>`).join('')}</fieldset></details>`;
+  }
+  return '';
+}
+function renderKind(s){const m=S.mods.find(x=>x.id===(frm.querySelector('[name=sMod]:checked')||{}).value);$('sKind').innerHTML=kindHTML(s,m);exHints()}
+function renderModelos(){
+  const l=S.modelos||[];
+  $('modeloList').innerHTML=l.length?l.map(m=>`<div class="m"><b>${esc(m.nome)}</b><span>${esc(m.mod?modOf(m.mod).nome:'')} · ${(m.exs||[]).length} ${(m.exs||[]).length==1?'exercício':'exercícios'}${exTag(m)}</span><button class="ic" data-a="edit-modelo" data-id="${esc(m.id)}" aria-label="Editar modelo ${esc(m.nome)}">✎</button><button class="ic" data-a="del-modelo" data-id="${esc(m.id)}" aria-label="Excluir modelo ${esc(m.nome)}">×</button></div>`).join(''):'<p class="sub">Nenhum modelo ainda. Monte um treino de musculação e toque em “Salvar como modelo”.</p>';
 }
 
 /* ---------- charts ---------- */
@@ -265,7 +380,7 @@ function drawWeeks(svg){
 }
 function drawLine(svg){
   const k=S.ui.med,[,,un]=mInfo(k),g=S.metas.find(x=>x.tipo==='medida'&&x.campo===k);
-  lineChart(svg,S.med.filter(m=>m[k]!=null&&m[k]!=='').map(m=>({t:pd(m.data).getTime(),v:+m[k],d:m.data})).sort((a,b)=>a.t-b.t),un,g,'Sem anotações para esta medida');
+  lineChart(svg,medPts(k).map(p=>({t:pd(p.d).getTime(),v:p.v,d:p.d})),un,g,k==='gorda'||k==='magra'?'Anote peso e % de gordura no mesmo dia para ver esta linha':'Sem anotações para esta medida');
 }
 function lineChart(svg,pts,un,g,none){
   const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
@@ -286,7 +401,7 @@ function lineChart(svg,pts,un,g,none){
   h+=`<text x="${L}" y="${H-6}">${fd(pts[0].d)}</text>`+(pts.length>1?`<text x="${W-R}" y="${H-6}" text-anchor="end">${fd(lp.d)}</text>`:'');
   svg.innerHTML=h;
 }
-function draw(){const F={weeks:drawWeeks,med:drawLine,med2:drawLine,wbars:drawWBars,wline:drawWLine,sleep:drawSleep,hr:drawHR,kcal:drawKcal};document.querySelectorAll('svg[data-chart]').forEach(s=>{if(!s.closest('section').hidden)F[s.dataset.chart](s)})}
+function draw(){const F={peso:drawPeso,weeks:drawWeeks,med:drawLine,med2:drawLine,wbars:drawWBars,wline:drawWLine,sleep:drawSleep,hr:drawHR,kcal:drawKcal};document.querySelectorAll('svg[data-chart]').forEach(s=>{if(!s.closest('section').hidden)F[s.dataset.chart](s)})}
 const chartRO=new ResizeObserver(()=>draw());chartRO.observe($('main'));
 $('chWeeks').addEventListener('click',e=>{const g=e.target.closest('g[data-w]');if(g){selWeek=g.dataset.w;drawWeeks($('chWeeks'))}});
 
@@ -337,8 +452,8 @@ function wFigsHTML(){
   ].map(([a,b,c])=>`<div><span>${a}</span><strong>${esc(b)}</strong><small>${esc(c)}</small></div>`).join('');
 }
 function renderWatch(){
-  $('ringCard').innerHTML=$('ringHome').innerHTML=ringCardHTML();
-  $('wFigs').innerHTML=$('wFigsHome').innerHTML=wFigsHTML();
+  $('ringCard').innerHTML=ringCardHTML();
+  $('wFigs').innerHTML=wFigsHTML();
   $('selW').innerHTML=WK.map(([k,n,u])=>`<option value="${k}"${S.ui.wk===k?' selected':''}>${n} (${u})</option>`).join('');
   const W=sortD(S.watch),max=120;
   $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Calorias totais</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}${exTag(w)}</td>${[['mov',0],['exe',0],['pe',0],['_kt',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_kt'?`<td>${kTot(w)==null?'':fn(kTot(w),0)}</td>`:k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
@@ -511,25 +626,48 @@ const ativRow=(a={})=>`<div class="ativ"><input class="an" list="dlAtiv" placeho
 function open(kind,id){
   frm.dataset.kind=kind;frm.dataset.id=id||'';let h='',ft='';
   if(kind==='sess'){
-    const s=S.sess.find(x=>x.id===id)||{data:today(),mod:S.mods[0]?.id,dur:60,ativ:[{}],obs:'',esf:''};
+    if(!S.mods.length){toast('Cadastre uma modalidade primeiro');location.hash='ajustes';return}
+    const ord=modsByUse(),s=S.sess.find(x=>x.id===id)||{data:today(),mod:ord[0].id,dur:'',ativ:[],obs:'',esf:''};
+    frm.dataset.modelo=s.modelo||'';
+    const lastDur=!id&&sortD(S.sess).find(x=>x.mod===s.mod);if(!id&&lastDur)s.dur=lastDur.dur;
     const names=[...new Set(S.sess.flatMap(x=>(x.ativ||[]).map(a=>a.n)).filter(Boolean))];
-    h=`<h2 style="margin:0">${id?'Editar treino':'Registrar treino'}</h2>
+    const det=!!(id&&(s.kcal||s.fc||s.fcMax||s.z||s.obs||(s.ativ&&s.ativ.length)||s.data!==today()));
+    h=`<h2 style="margin:0" tabindex="-1" autofocus>${id?'Editar treino':'Registrar treino'}</h2>
+    <fieldset class="pick" id="sModBox"><legend>Modalidade</legend>${ord.map(m=>`<label class="pk"><input type="radio" name="sMod" value="${esc(m.id)}"${m.id===s.mod?' checked':''}><span style="--c:${esc(m.cor)}"><i></i>${esc(m.nome)}</span></label>`).join('')}</fieldset>
+    <label style="max-width:220px">Duração (min)<input type="number" id="sDur" min="1" max="600" inputmode="numeric" value="${esc(s.dur)}" placeholder="Ex.: 45"></label>
+    <fieldset class="pick"><legend>Esforço (1 = leve, 10 = máximo)</legend>${Array.from({length:10},(_,i)=>`<label class="pk n"><input type="radio" name="sEsf" value="${i+1}"${+s.esf===i+1?' checked':''}><span>${i+1}</span></label>`).join('')}</fieldset>
+    <div id="sKind"></div>
+    <details class="more"${det?' open':''}><summary>Mais detalhes</summary><div style="display:grid;gap:14px">
     <div class="f2"><label>Data<input type="date" id="sData" value="${esc(s.data)}" max="${today()}" required></label>
-    <label>Modalidade<select id="sMod">${S.mods.map(m=>opt(m.id,m.nome,m.id===s.mod)).join('')}</select></label>
-    <label>Duração (min)<input type="number" id="sDur" min="1" max="600" inputmode="numeric" value="${esc(s.dur)}"></label>
-    <label>Esforço (1–10)<select id="sEsf">${opt('','—',!s.esf)}${Array.from({length:10},(_,i)=>opt(i+1,i+1,+s.esf===i+1)).join('')}</select></label>
     <label>Calorias ativas (kcal)<input type="number" id="sKcal" min="0" inputmode="numeric" value="${esc(s.kcal??'')}" placeholder="do Apple Watch"></label>
     <label>FC média (bpm)<input type="number" id="sFc" min="0" max="250" inputmode="numeric" value="${esc(s.fc??'')}" placeholder="do Apple Watch"></label>
     <label>FC máxima (bpm)<input type="number" id="sFcMax" min="0" max="250" inputmode="numeric" value="${esc(s.fcMax??'')}" placeholder="do Apple Watch"></label></div>
-    <details${s.z?' open':''}><summary>Minutos em cada zona de FC (opcional)</summary><div class="f2" style="margin-top:8px">${[0,1,2,3,4].map(i=>`<label>Zona ${i+1}<input type="number" id="sZ${i}" min="0" inputmode="numeric" value="${esc(s.z?.[i]??'')}"></label>`).join('')}</div></details>
-    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Atividades</b>${id?'':'<button type="button" class="sm ghost" data-a="repeat">Repetir último desta modalidade</button>'}</div>
+    <details${s.z?' open':''}><summary>Minutos em cada zona de FC</summary><div class="f2" style="margin-top:8px">${[0,1,2,3,4].map(i=>`<label>Zona ${i+1}<input type="number" id="sZ${i}" min="0" inputmode="numeric" value="${esc(s.z?.[i]??'')}"></label>`).join('')}</div></details>
+    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Atividades (texto livre)</b>${id?'':'<button type="button" class="sm ghost" data-a="repeat">Repetir último desta modalidade</button>'}</div>
     <div id="ativs" style="display:grid;gap:8px">${(s.ativ?.length?s.ativ:[{}]).map(ativRow).join('')}</div>
     <button type="button" class="sm ghost" data-a="add-ativ" style="margin-top:8px">+ Atividade</button>
     <datalist id="dlAtiv">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
-    <label>Anotações<textarea id="sObs" rows="2">${esc(s.obs)}</textarea></label>`;
-    if(!S.mods.length){toast('Cadastre uma modalidade primeiro');location.hash='ajustes';return}
+    <label>Anotações<textarea id="sObs" rows="2">${esc(s.obs)}</textarea></label></div></details>`;
+    frm.innerHTML=h+foot;renderKind(s);
+    frm.querySelectorAll('[name=sMod]').forEach(r=>r.onchange=()=>{const cur={...s,exs:$('exRows')?readExs($('exRows')):s.exs};if(!id){const l=sortD(S.sess).find(x=>x.mod===r.value);if(l&&!$('sDur').value)$('sDur').value=l.dur}frm.dataset.modelo='';renderKind(cur)});
+    frm.oninput=e=>{if(e.target.closest('#exRows')||e.target.id==='sData')exHints()};
+    dlg.showModal();return;
+  }else if(kind==='peso'){
+    const ws=Calc.weights(medForCalc()),last=ws.length?ws[ws.length-1]:null,hoje=S.med.find(m=>!isEx(m)&&m.data===today());
+    h=`<h2 style="margin:0" tabindex="-1" autofocus>Peso de hoje</h2>
+    <label>Peso (kg)<input id="pPeso" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(numIn(hoje&&has(hoje.peso)?hoje.peso:last?last.v:''))}" style="font-size:28px;font-weight:700;max-width:220px"></label>
+    <p class="sub" style="margin:0">${hoje?'Já há uma anotação de hoje: só o peso dela muda; as outras medidas ficam.':last?`Sugestão: sua última pesagem (${last.d===today()?'hoje':fd(last.d)}). Ajuste se mudou e toque em Salvar.`:'Use vírgula ou ponto, como 82,4.'}</p>`;
+  }else if(kind==='modelo'){
+    const m=(S.modelos||[]).find(x=>x.id===id)||{nome:'',mod:(S.mods.find(x=>regOf(x)==='forca')||S.mods[0]||{}).id,exs:[]};
+    h=`<h2 style="margin:0">${id?'Editar modelo':'Novo modelo de treino'}</h2>
+    <div class="f2"><label>Nome<input id="mdNomeF" value="${esc(m.nome)}" placeholder="A, B, C, Peito e tríceps…" maxlength="30" autocomplete="off"></label>
+    <label>Modalidade<select id="mdMod">${S.mods.map(x=>opt(x.id,x.nome,x.id===m.mod)).join('')}</select></label></div>
+    <div>${exHead}<div id="exRowsM" style="display:grid;gap:6px">${((m.exs&&m.exs.length)?m.exs:[{}]).map(e=>exRow(e,false)).join('')}</div>
+    <button type="button" class="sm ghost" data-a="add-exm" style="margin-top:8px">+ Exercício</button></div>
+    <p class="sub" style="margin:0">A carga do modelo é só uma sugestão: ao registrar, o app mostra a carga da última vez.</p>`;
   }else if(kind==='med'){
     const m=S.med.find(x=>x.id===id)||{data:today()};
+    if(!id){const hj=S.med.find(x=>!isEx(x)&&x.data===today());if(hj){h+='';frm.dataset.id=id=hj.id;Object.assign(m,hj)}}
     const last=sortD(S.med)[0]||{};
     h=`<h2 style="margin:0">${id?'Editar medidas':'Anotar medidas'}</h2>
     <label>Data<input type="date" id="mData" value="${esc(m.data)}" max="${today()}"></label>
@@ -584,6 +722,7 @@ function open(kind,id){
     const m=S.mods.find(x=>x.id===id)||{nome:'',cor:COLORS[S.mods.length%COLORS.length]};
     h=`<h2 style="margin:0">${id?'Editar modalidade':'Nova modalidade'}</h2>
     <label>Nome<input id="oNome" value="${esc(m.nome)}" placeholder="Ex.: Natação, Pilates, Bike" maxlength="40"></label>
+    <label>Tipo de registro<select id="oReg">${Object.entries(REG).map(([k,l])=>opt(k,l,regOf(m.id?m:{nome:''})===k&&!!m.id||(!m.id&&k===''))).join('')}</select></label>
     <label>Cor<input type="color" id="oCor" value="${esc(m.cor)}" style="padding:4px;width:80px"></label>
     <div class="sw">${COLORS.map(c=>`<button type="button" data-a="cor" data-c="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
   }
@@ -606,20 +745,43 @@ frm.addEventListener('submit',e=>{
     save();dlg.close();$('impTxt').value='';$('impMsg').textContent='';render();toast('Backup restaurado',before);return;
   }
   if(k==='sess'){
-    const data=$('sData').value,dur=Math.round(+$('sDur').value);
-    if(!data)return err('Informe a data.');if(!(dur>0))return err('Informe a duração em minutos.');
-    const o={id:id||uid(),data,mod:$('sMod').value,dur,esf:$('sEsf').value?+$('sEsf').value:null,kcal:$('sKcal').value?Math.round(+$('sKcal').value):null,fc:$('sFc').value?Math.round(+$('sFc').value):null,fcMax:$('sFcMax').value?Math.round(+$('sFcMax').value):null,z:(()=>{const z=[0,1,2,3,4].map(i=>$('sZ'+i).value);return z.some(v=>v!=='')?z.map(v=>Math.round(+v||0)):null})(),obs:$('sObs').value.trim(),
+    const mod=(frm.querySelector('[name=sMod]:checked')||{}).value,dur=Math.round(+$('sDur').value),data=$('sData').value||today();
+    if(!mod)return err('Escolha a modalidade.');if(!(dur>0))return err('Informe a duração em minutos.');
+    if(data>today())return err('A data não pode ser no futuro.');
+    const old=S.sess.find(x=>x.id===id)||{},esf=(frm.querySelector('[name=sEsf]:checked')||{}).value;
+    const o={...old,id:id||uid(),data,mod,dur,esf:esf?+esf:null,kcal:$('sKcal').value?Math.round(+$('sKcal').value):null,fc:$('sFc').value?Math.round(+$('sFc').value):null,fcMax:$('sFcMax').value?Math.round(+$('sFcMax').value):null,z:(()=>{const z=[0,1,2,3,4].map(i=>$('sZ'+i).value);return z.some(v=>v!=='')?z.map(v=>Math.round(+v||0)):null})(),obs:$('sObs').value.trim(),
       ativ:[...frm.querySelectorAll('.ativ')].map(r=>({n:r.querySelector('.an').value.trim(),d:r.querySelector('.ad').value.trim()})).filter(a=>a.n||a.d)};
+    delete o.ex;
+    let recs=[];
+    if($('exRows')){const bad=[...$('exRows').querySelectorAll('.ek,.es,.er')].find(i=>i.value.trim()&&Calc.parseNum(i.value)==null);if(bad)return err('Use só números em séries, repetições e carga (ex.: 22,5).');
+      const exs=readExs($('exRows'));if(exs.length){o.exs=exs;if(frm.dataset.modelo&&(S.modelos||[]).some(m=>m.id===frm.dataset.modelo))o.modelo=frm.dataset.modelo;else delete o.modelo;
+        recs=exs.map(e=>({e,r:Calc.record(S.sess,e.n,e.kg,o)})).filter(x=>x.r)}else{delete o.exs;delete o.modelo}}
+    if($('wdNome')){const w={nome:$('wdNome').value.trim(),tipo:$('wdTipo').value,res:$('wdRes').value.trim(),rx:(frm.querySelector('[name=wdRx]:checked')||{}).value||''};
+      if(w.nome||w.tipo||w.res||w.rx){o.wod={...(old.wod||{}),...w}}else delete o.wod}
     if(id)S.sess[S.sess.findIndex(x=>x.id===id)]=o;else S.sess.push(o);
+    save();dlg.close();render();toast(recs.length?`Salvo. Recorde: ${recs.map(x=>`${x.e.n} ${fn(x.e.kg,2)} kg`).join(', ')}!`:id?'Alterações salvas':'Treino salvo',before);return;
+  }else if(k==='peso'){
+    const v=Calc.parseNum($('pPeso').value);if(v==null)return err('Digite o peso, como 82,4.');if(v<20||v>400)return err('Confira o peso: use quilos, entre 20 e 400.');
+    const t=today(),hj=S.med.find(m=>!isEx(m)&&m.data===t),pv=Math.round(v*100)/100;
+    if(hj)hj.peso=pv;else S.med.push({id:Dados.mid(t),data:t,peso:pv});
+    save();dlg.close();render();toast(hj?`Peso de hoje atualizado: ${fn(pv,2)} kg`:`Peso salvo: ${fn(pv,2)} kg`,before);return;
+  }else if(k==='modelo'){
+    const nome=$('mdNomeF').value.trim();if(!nome)return err('Dê um nome ao modelo.');
+    const exs=readExs($('exRowsM'));if(!exs.length)return err('Inclua pelo menos um exercício.');
+    S.modelos=S.modelos||[];const old=S.modelos.find(x=>x.id===id)||{};
+    const o={...old,id:id||uid(),nome,mod:$('mdMod').value,exs};delete o.ex;
+    if(id)S.modelos[S.modelos.findIndex(x=>x.id===id)]=o;else S.modelos.push(o);
   }else if(k==='med'){
     const data=$('mData').value;if(!data)return err('Informe a data.');
-    const o={id:id||uid(),data};let any=0;
-    for(const[m]of MEAS){const v=$('m_'+m).value;if(v!==''){o[m]=+(+v).toFixed(1);any=1}}
+    const old=S.med.find(x=>x.id===id),o={...(old||{}),id:id||Dados.mid(data),data};let any=0;delete o.ex;
+    for(const[m]of MEAS){const v=$('m_'+m).value;delete o[m];if(v!==''){o[m]=+(+v).toFixed(1);any=1}}
     if(!any)return err('Preencha pelo menos uma medida.');
-    if(id)S.med[S.med.findIndex(x=>x.id===id)]=o;else S.med.push(o);
+    const same=S.med.find(x=>!isEx(x)&&x.data===data&&x.id!==id);
+    if(same&&!id){for(const[m]of MEAS)if(o[m]!=null)same[m]=o[m]}  // já há anotação no dia: atualiza, sem apagar as outras medidas
+    else if(id)S.med[S.med.findIndex(x=>x.id===id)]=o;else S.med.push(o);
   }else if(k==='meta'){
     const tipo=$('gTipo').value,alvo=+$('gAlvo').value;if(!(alvo>0))return err('Informe um alvo maior que zero.');
-    const o={id:id||uid(),tipo,alvo};
+    const old=S.metas.find(x=>x.id===id)||{},o={...old,id:id||uid(),tipo,alvo};delete o.ex;delete o.mod;delete o.campo;delete o.ini;delete o.criada;
     if(tipo==='medida'){o.campo=$('gCampo').value;const old=S.metas.find(x=>x.id===id);
       if(old&&old.tipo==='medida'&&old.campo===o.campo){o.ini=old.ini;o.criada=old.criada}else{const l=sortD(S.med.filter(m=>m[o.campo]!=null&&m[o.campo]!==''));o.ini=l.length?+l[0][o.campo]:null;o.criada=today()}}
     else{o.mod=$('gMod').value;o.alvo=Math.round(alvo)}
@@ -632,7 +794,7 @@ frm.addEventListener('submit',e=>{
     for(const[k]of TF){f[k]=$('w_'+k).value||null;if(f[k])any=1}
     if(!any)return err('Preencha pelo menos um número do dia.');
     const dup=S.watch.find(x=>x.data===data&&x.id!==id);
-    let o={id:id||uid(),data,...f};
+    let o={...(S.watch.find(x=>x.id===id)||{}),id:id||uid(),data,...f};delete o.ex;
     if(dup&&isEx(dup)){o={id:dup.id,data,...f};if(id)S.watch=S.watch.filter(x=>x.id!==id)}
     else if(dup){o={...dup};if([...SF,...TF].some(([k])=>k!=='sonoMeta'&&f[k]!=null))for(const[k]of[...SF,...TF])if(k!=='sonoMeta')o[k]=null;for(const k in f)if(f[k]!=null)o[k]=f[k];if(id)S.watch=S.watch.filter(x=>x.id!==id)}
     const ix=S.watch.findIndex(x=>x.id===o.id);if(ix>=0)S.watch[ix]=o;else S.watch.push(o);
@@ -647,7 +809,7 @@ frm.addEventListener('submit',e=>{
   }else if(k==='mod'){
     const nome=$('oNome').value.trim();if(!nome)return err('Dê um nome à modalidade.');
     if(S.mods.some(m=>Dados.normName(m.nome)===Dados.normName(nome)&&m.id!==id))return err('Já existe uma modalidade com esse nome.');
-    const o={id:id||uid(),nome,cor:$('oCor').value};
+    const old=S.mods.find(x=>x.id===id)||{},o={...old,id:id||uid(),nome,cor:$('oCor').value,reg:$('oReg').value};
     if(id)S.mods[S.mods.findIndex(x=>x.id===id)]=o;else S.mods.push(o);
   }
   save();dlg.close();render();toast(id?'Alterações salvas':'Salvo',before);
@@ -659,6 +821,21 @@ document.addEventListener('click',e=>{
   const a=b.dataset.a,id=b.dataset.id;
   const del=(arr,msg)=>{const before=snap();S[arr]=S[arr].filter(x=>x.id!==id);save();render();toast(msg,before)};
   switch(a){
+    case 'peso':open('peso');break;
+    case 'meta-peso':open('meta');$('gTipo').value='medida';$('gTipo').onchange();$('gCampo').value='peso';$('gAlvo').value='';break;
+    case 'new-modelo':open('modelo');break;case 'edit-modelo':open('modelo',id);break;
+    case 'del-modelo':{const before=snap();S.modelos=(S.modelos||[]).filter(x=>x.id!==id);save();render();toast('Modelo excluído. Os treinos já salvos não mudam.',before);break}
+    case 'add-ex':$('exRows').insertAdjacentHTML('beforeend',exRow());break;
+    case 'add-exm':$('exRowsM').insertAdjacentHTML('beforeend',exRow({},false));break;
+    case 'rm-ex':{const r=b.closest('.exr'),box=r.parentElement;if(box.children.length>1)r.remove();else r.querySelectorAll('input').forEach(i=>i.value='');exHints();break}
+    case 'use-modelo':{const m=(S.modelos||[]).find(x=>x.id===id);if(!m)break;const ref={data:$('sData').value||today(),id:frm.dataset.id||undefined};
+      $('exRows').innerHTML=(m.exs||[]).map(e=>{const p=Calc.previous(S.sess,e.n,ref);return exRow({...e,kg:p?p.kg:e.kg})}).join('')||exRow();
+      frm.dataset.modelo=m.id;frm.querySelectorAll('[data-a=use-modelo]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.id===m.id)));$('mdNome').value=m.nome;exHints();break}
+    case 'save-modelo':{const nome=$('mdNome').value.trim(),exs=readExs($('exRows')),mod=(frm.querySelector('[name=sMod]:checked')||{}).value;
+      if(!nome){$('fErr').textContent='Dê um nome ao modelo (ex.: A).';$('mdNome').focus();break}if(!exs.length){$('fErr').textContent='Inclua pelo menos um exercício.';break}
+      S.modelos=S.modelos||[];const ex=S.modelos.find(x=>!isEx(x)&&x.mod===mod&&Dados.normName(x.nome)===Dados.normName(nome));
+      if(ex){ex.exs=exs;frm.dataset.modelo=ex.id}else{const o={id:uid(),nome,mod,exs};S.modelos.push(o);frm.dataset.modelo=o.id}
+      save();renderModelos();renderKind({exs});$('fErr').textContent=ex?`Modelo ${nome} atualizado.`:`Modelo ${nome} salvo.`;break}
     case 'new-sess':open('sess');break;case 'edit-sess':open('sess',id);break;case 'del-sess':del('sess','Treino excluído');break;
     case 'new-med':open('med');break;case 'edit-med':open('med',id);break;case 'del-med':del('med','Medidas excluídas');break;
     case 'new-meta':open('meta');break;case 'edit-meta':open('meta',id);break;case 'del-meta':del('metas','Meta excluída');break;
@@ -670,10 +847,10 @@ document.addEventListener('click',e=>{
     case 'wprev':case 'wnext':{const W=sortD(S.watch),i=W.findIndex(x=>x.data===b.dataset.d),j=i+(a==='wprev'?1:-1);if(W[j]){wSel=W[j].data;renderWatch()}break}
     case 'add-ativ':$('ativs').insertAdjacentHTML('beforeend',ativRow());$('ativs').lastElementChild.querySelector('input').focus();break;
     case 'rm-ativ':{const r=b.closest('.ativ');if($('ativs').children.length>1)r.remove();else r.querySelectorAll('input').forEach(i=>i.value='');break}
-    case 'repeat':{const l=sortD(S.sess).find(s=>s.mod===$('sMod').value);if(!l){$('fErr').textContent='Ainda não há treino desta modalidade para repetir.';break}$('ativs').innerHTML=l.ativ.map(ativRow).join('')||ativRow();$('sDur').value=l.dur;$('fErr').textContent=`Copiado do treino de ${fdw(l.data)}.`;break}
+    case 'repeat':{const l=sortD(S.sess).find(s=>s.mod===(frm.querySelector('[name=sMod]:checked')||{}).value);if(!l){$('fErr').textContent='Ainda não há treino desta modalidade para repetir.';break}$('ativs').innerHTML=l.ativ.map(ativRow).join('')||ativRow();$('sDur').value=l.dur;$('fErr').textContent=`Copiado do treino de ${fdw(l.data)}.`;break}
     case 'cor':$('oCor').value=b.dataset.c;break;
     case 'clear-ex':{if(legacyEx()){open('danger','legacy');break}
-      const before=snap(),n=exCount();for(const k of['sess','med','metas','watch'])S[k]=S[k].filter(x=>!isEx(x));S.exemplo=false;S.exLegacy=false;save();render();
+      const before=snap(),n=exCount();for(const k of['sess','med','metas','watch','modelos'])S[k]=(S[k]||[]).filter(x=>!isEx(x));S.exemplo=false;S.exLegacy=false;save();render();
       toast(`${n} registros de exemplo removidos. Seus registros e as modalidades ficaram.`,before);break}
     case 'keep-all':S.exemplo=false;S.exLegacy=false;save();dlg.close();render();toast('Tudo mantido. O aviso de exemplo foi escondido.');break;
     case 'backup':doBackup('share');break;
@@ -686,7 +863,8 @@ document.addEventListener('click',e=>{
     case 'wipe':open('danger','wipe');break;
   }
 });
-for(const id of['selMed','selMed2'])$(id).addEventListener('change',e=>{S.ui.med=e.target.value;save();render()});
+$('selMed2').addEventListener('change',e=>{S.ui.med=e.target.value;save();render()});
+$('wRange').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){S.ui.wr=b.dataset.r;save();renderHome();drawPeso($('chPeso'))}});
 $('selW').addEventListener('change',e=>{S.ui.wk=e.target.value;save();renderWatch()});
 $('fMod').addEventListener('change',renderList);$('fBusca').addEventListener('input',renderList);
 addEventListener('claude:export',e=>e.detail.setRows('#lista',sortD(S.sess).map(s=>({Data:s.data,Modalidade:modOf(s.mod).nome,'Duração (min)':String(s.dur),Esforço:s.esf?String(s.esf):'',Atividades:(s.ativ||[]).map(a=>a.n+(a.d?' — '+a.d:'')).join('; '),Anotações:s.obs||''}))));
@@ -805,9 +983,9 @@ function renderSync(){
         ok:syncAt?`Sincronizado às ${hhmm(syncAt)}.`+(pending?' Há mudanças esperando para enviar.':''):'Pronto para sincronizar.',
         offline:'Sem internet. As mudanças deste aparelho serão enviadas quando a conexão voltar.'+(syncAt?` Última sincronização às ${hhmm(syncAt)}.`:''),
         error:'Não foi possível sincronizar: '+syncSt.msg,
-        paused:syncSt.msg,conflict:syncSt.msg,blocked:syncSt.msg,legacy:syncSt.msg,off:syncSt.msg||'Pronto para sincronizar.'};
+        paused:syncSt.msg,conflict:syncSt.msg,blocked:syncSt.msg,legacy:syncSt.msg,newer:syncSt.msg,off:syncSt.msg||'Pronto para sincronizar.'};
       txt=who+(T[syncSt.s]||'');
-      btns=[[syncSt.s==='conflict'?'Escolher o que fica':syncSt.s==='blocked'?'Ver opções':syncSt.s==='paused'?'Continuar':'Sincronizar agora','pri',()=>syncNow(true)],['Sair','ghost',logout]];
+      btns=syncSt.s==='newer'?[['Atualizar o app','pri',()=>{if(swWaiting)applyUpdate();else location.reload()}],['Sair','ghost',logout]]:[[syncSt.s==='conflict'?'Escolher o que fica':syncSt.s==='blocked'?'Ver opções':syncSt.s==='paused'?'Continuar':'Sincronizar agora','pri',()=>syncNow(true)],['Sair','ghost',logout]];
     }
   }
   $('syncState').textContent=txt;
@@ -1005,7 +1183,7 @@ function makeEngine(){
     setLocal:st=>{S=Dados.combine(S,st);undoSnap=null;$('undoBtn').hidden=true;quiet=true;save();quiet=false;render()},
     getMeta:()=>{const m=readMeta();return m&&m.uid===uid?{rev:m.rev,base:m.base}:null},
     setMeta:m=>{if(!lsSet(META_KEY,JSON.stringify({uid,rev:m.rev,base:m.base})))toast('Pouco espaço neste navegador para a sincronização')},
-    normalize:Dados.normalize,
+    normalize:Dados.normalize,tooNew:Dados.tooNew,adopt:Dados.adopt,
     ui:syncUi
   });
 }
@@ -1027,6 +1205,7 @@ function syncNow(manual){
       else{syncAt=Date.now();setSt('ok');if(DONE_MSG[r.status])toast(DONE_MSG[r.status]);else if(manual)toast('Tudo sincronizado');if(r.later)again=true}
     }catch(x){
       if(x.code==='offline')setSt('offline');
+      else if(x.code==='too-new'){paused=true;setSt('newer','Os dados da nuvem foram gravados por uma versão mais nova do app. Atualize este aparelho para sincronizar; nada foi gravado na nuvem.');try{swReg&&swReg.update()}catch(e){}}
       else if(x.code==='auth'){ck=null;setSt('off',x.message)}
       else if(x.code==='bad-phrase'){const uid=ck&&ck.uid;ck=null;if(uid){try{await keyStore.del(uid)}catch(e){}}
         setSt('off','A frase-senha guardada neste aparelho não abre os dados da nuvem. Digite a frase-senha de novo.')}

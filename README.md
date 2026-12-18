@@ -4,6 +4,11 @@ App web responsivo para acompanhar treinos e a evolução do corpo. HTML/CSS/JS 
 
 ## Funcionalidades
 
+- **Emagrecimento (tela inicial)**: média móvel de 7 dias do peso, variação em 7 e 30 dias, ritmo em kg e % do peso por semana e distância da meta. Gráfico com as pesagens (pontos claros) e a média (linha forte), em 30 dias, 90 dias ou 1 ano. Com poucas pesagens, o app diz o que falta em vez de estimar.
+- **Composição corporal**: cintura, massa gorda e massa magra (peso × % de gordura, só quando os dois são do mesmo dia).
+- **Peso de hoje**: um campo, aceita vírgula, sugere o último valor; se já houver anotação no dia, só o peso dela muda.
+- **Registro rápido de treino**: modalidade (a última usada primeiro), duração e esforço; data, calorias, FC, zonas e anotações ficam em "Mais detalhes".
+- **Musculação**: modelos (A, B, C…) com exercícios, séries, repetições e carga em campos separados; mostra a carga anterior e avisa recordes. **CrossFit**: nome do WOD, tipo, resultado e RX/Scaled. Textos antigos de atividades ficam como estavam.
 - **Modalidades**: musculação, yoga, crossfit, corrida e as que você criar, cada uma com sua cor.
 - **Treinos**: data, modalidade, duração, esforço, atividades (exercício + séries/carga/distância), anotações, calorias, FC média e máxima e minutos em cada zona de FC.
 - **Metas**: treinos por semana, minutos por semana (geral ou por modalidade) e metas de medida corporal.
@@ -20,7 +25,8 @@ App web responsivo para acompanhar treinos e a evolução do corpo. HTML/CSS/JS 
 
 - `index.html`: telas e estilos.
 - `app.js`: o app (telas, dados locais, backup) e a interface da sincronização.
-- `dados.js`: regras do que sincroniza (ids fixos, modalidades repetidas, exemplos).
+- `dados.js`: regras do que sincroniza (versão do formato, preservação do desconhecido, ids fixos, modalidades e modelos repetidos, exemplos).
+- `calc.js`: cálculos de emagrecimento, composição corporal e cargas.
 - `sync.js`: cliente do Supabase, criptografia e motor de sincronização (adaptado do app minhas-financas).
 - `sw.js`, `manifest.webmanifest`, `icons/`: app instalável e offline.
 - `tests/`: testes com dados fictícios. Rode `npm test` (Node 20 ou mais novo, sem dependências).
@@ -45,8 +51,9 @@ Opcional: sem entrar, o app funciona como antes, só no aparelho, com ou sem int
 
 - Usa o mesmo projeto Supabase e a mesma conta do app minhas-financas, numa tabela própria, `treinos` (uma linha por conta, com controle de versão `rev`). Não há tela de cadastro: os cadastros do projeto ficam desligados. No código só existe a chave *publishable*, que é pública por natureza; quem protege os dados é o login, as regras de acesso (RLS) da tabela e a criptografia.
 - Os dados são criptografados no aparelho (AES-256-GCM, chave derivada da frase-senha com PBKDF2-SHA256, 600 mil iterações, identificador `diario-treinos|v1|` + id da conta). A frase-senha nunca sai do aparelho e nunca é salva; a chave fica no IndexedDB `diario-treinos`, sem poder ser exportada. **Esqueceu a frase-senha, não há como abrir os dados da nuvem**; os backups .json continuam valendo.
-- Sincronizam: treinos, medidas, metas, modalidades e dias do Apple Watch. Não sincronizam: itens de exemplo, preferências de tela e a data do último backup. Dados antigos de exemplo sem marca bloqueiam o envio até você decidir o que fazer com eles.
-- Sem duplicatas: o dia do Watch tem id fixo pela data (`w-AAAA-MM-DD`); modalidades de mesmo nome viram uma só, e treinos e metas passam a apontar para ela; treinos mantêm o próprio id.
+- Sincronizam: treinos, medidas, metas, modalidades, modelos de treino, dias do Apple Watch e qualquer lista ou campo que uma versão futura crie. Não sincronizam: itens de exemplo, preferências de tela e a data do último backup. Dados antigos de exemplo sem marca bloqueiam o envio até você decidir o que fazer com eles.
+- Proteção entre versões: o app nunca descarta listas nem campos que não conhece, e grava a versão do formato (`fmt`). Se a nuvem tiver formato mais novo, este aparelho não grava e pede para atualizar. Se um aparelho com versão antiga (antes do formato 2) gravar sem os modelos ou campos novos, a versão atual os recupera da última sincronização e devolve à nuvem.
+- Sem duplicatas: o dia do Watch tem id fixo pela data (`w-AAAA-MM-DD`), e a medida do dia também (`m-AAAA-MM-DD`; duas anotações do mesmo dia se juntam quando não se contradizem); modalidades de mesmo nome viram uma só, e treinos e metas passam a apontar para ela; treinos mantêm o próprio id.
 - Segurança dos dados: antes da primeira sincronização o app salva um backup .json; um aparelho vazio nunca apaga a nuvem; quando o mesmo item muda em dois aparelhos, o app pergunta qual versão fica.
 - Sincroniza ao abrir, ao voltar ao app, ao reconectar e pouco depois de cada gravação. Ajustes mostra "Sincronizado às HH:MM".
 - Nomes próprios na origem do github.io (dividida com o minhas-financas): `localStorage` `diario-treinos.*` (`.v1` dados, `.sessao` login, `.sync` controle, `.copia.antesSync` cópia antes da primeira sincronização) e IndexedDB `diario-treinos`. Cada app faz seu próprio login.

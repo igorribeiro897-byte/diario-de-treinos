@@ -5,7 +5,7 @@
 
    A cada nova versão do app, mude VERSION (aqui e em APP_VERSION no app.js):
    é a mudança deste arquivo que faz o navegador baixar a versão nova e mostrar o aviso. */
-const VERSION = '2026.12.18-3';
+const VERSION = '2026.12.19-1';
 const PREFIX = 'diario-treinos-';
 const CACHE = PREFIX + 'app-' + VERSION;
 const FONTS = PREFIX + 'fontes';
@@ -16,6 +16,7 @@ const SHELL = [
   './manifest.webmanifest',
   './app.js',
   './dados.js',
+  './calc.js',
   './sync.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

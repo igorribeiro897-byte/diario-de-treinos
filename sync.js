@@ -249,6 +249,8 @@
    *   getLocal() / setLocal(state) — estado do app neste aparelho
    *   getMeta() / setMeta({rev, base}) — última versão sincronizada (base = JSON canônico)
    *   normalize(state) — forma canônica dos dados (aplicada ao que vem da nuvem e a toda junção)
+   *   tooNew(raw) — opcional: true se a nuvem tem formato mais novo (o motor para sem gravar, erro 'too-new')
+   *   adopt(raw, base) — opcional: completa o que uma versão antiga descartou, a partir da última versão sincronizada
    *   device — nome do aparelho
    *   ui.beforeFirst({local, remote}) → true para seguir (baixa o backup .json antes)
    *   ui.chooseFirst({local, remote}) → 'merge' | 'cloud' | null
@@ -266,7 +268,13 @@
         let local = deps.getLocal();
         const localC = canon(local);
         const row = await deps.api.getRow();
-        const remote = row ? deps.normalize(await deps.open(row.enc)) : null;
+        const raw = row ? await deps.open(row.enc) : null;
+        // Nuvem gravada por uma versão mais nova do app: não grava nada até este aparelho atualizar.
+        if (raw && deps.tooNew && deps.tooNew(raw)) throw err('too-new', 'Os dados da nuvem são de uma versão mais nova do app. Atualize o app neste aparelho para sincronizar.');
+        // Nuvem gravada por uma versão antiga: recupera da base o que ela descartou sem saber.
+        const remote = raw ? deps.normalize(deps.adopt ? deps.adopt(raw, meta ? JSON.parse(meta.base) : null) : raw) : null;
+        // Como a nuvem está de fato (sem o que adopt recuperou): se for diferente, a versão completa precisa subir.
+        const cloudNow = raw && deps.adopt ? deps.normalize(raw) : remote;
         const untouched = () => canon(deps.getLocal()) === localC; // ninguém mexeu nos dados durante a espera
         const apply = (state, rev, status, extra) => {
           if (!untouched()) throw RETRY;
@@ -309,7 +317,7 @@
             if (!untouched()) continue;
             out = deps.normalize(resolve(m.merged, m.conflicts, ch));
           }
-          if (same(out, remote)) return apply(out, row.rev, 'merged');
+          if (same(out, cloudNow)) return apply(out, row.rev, 'merged');
           const r = await push(out, row, 'merged'); if (r) return r; continue;
         }
 
@@ -321,7 +329,10 @@
         }
         const remoteChanged = row.rev !== meta.rev;
         if (!dirty && !remoteChanged) return { status: 'idle' };
-        if (!dirty) return apply(remote, row.rev, 'pulled');
+        if (!dirty) {
+          if (same(remote, cloudNow)) return apply(remote, row.rev, 'pulled');
+          const r = await push(remote, row, 'pulled', { repaired: true }); if (r) return r; continue;
+        }
         if (isEmpty(local) && !isEmpty(remote)) {
           const c = await ui.emptyLocal({ remote });
           if (!untouched()) continue;
@@ -340,7 +351,7 @@
           }
         }
         const status = remoteChanged ? 'merged' : 'pushed';
-        if (same(out, remote)) return apply(out, row.rev, status, { conflicts });
+        if (same(out, cloudNow)) return apply(out, row.rev, status, { conflicts });
         const r = await push(out, row, status, { conflicts }); if (r) return r;
        } catch (e) { if (e === RETRY) continue; throw e; }
       }

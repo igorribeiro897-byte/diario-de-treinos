@@ -151,6 +151,35 @@ dialog footer{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;posi
 #toast button{background:none;color:inherit;text-decoration:underline}
 .err{color:var(--red);font-size:14px;margin:0}
 .err:empty{display:none}
+.eyebrow{margin:0 0 4px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:14px;opacity:.9}
+.wbig{font:800 clamp(56px,9vw,84px)/.95 "Barlow Condensed",sans-serif}
+.wbig small{font:600 22px Barlow,sans-serif;margin-left:6px}
+.wcap{margin:6px 0 0;font-size:15px;opacity:.92}
+.why{font-size:14px;opacity:.9;margin:-8px 0 16px;padding-left:18px}.why li{margin:2px 0}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;min-height:34px;padding:0 12px;font-size:14px;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.key i.pt{width:9px;height:9px;border-radius:50%;background:var(--acc);opacity:.35}
+.key i.gl{height:0;border-top:2px dashed var(--ok);background:none}
+.figs.wf small{opacity:1;color:var(--mute)}
+fieldset.pick{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+fieldset.pick legend{font-size:14px;font-weight:600;color:var(--mute);padding:0;margin-bottom:6px}
+.pk{display:inline-flex;position:relative;color:var(--ink);font-weight:600}
+.pk input{position:absolute;opacity:0;width:1px;height:1px}
+.pk span{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:15px}
+.pk span i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--mute))}
+.pk input:checked+span{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.pk input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.pk.n span{min-width:44px;justify-content:center;padding:0}
+details.more>summary{font-weight:700;cursor:pointer;padding:6px 0}
+details.more[open]>summary{margin-bottom:10px}
+.exr{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,.8fr)) 40px;gap:6px;align-items:center}
+.exr .ep{grid-column:1/-1;font-size:13px;color:var(--mute);margin:-2px 0 6px}
+.exr .ep b{color:var(--ok)}
+.exh{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,.8fr)) 40px;gap:6px;font-size:13px;color:var(--mute);font-weight:600}
+@media(max-width:560px){.exr,.exh{grid-template-columns:repeat(3,minmax(0,1fr)) 40px}.exr .en{grid-column:1/-1}.exh span:first-child{display:none}.exr{border-top:1px solid var(--line);padding-top:8px}}
+.rec{display:inline-block;font-size:12px;font-weight:700;color:var(--ok);border:1.5px solid var(--ok);border-radius:99px;padding:0 7px;margin-left:6px}
+.wodl{margin:8px 0 0;font-size:15px}
 #phraseDlg label[hidden]{display:none}
 .cflist{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .cflist li{background:var(--card);border-radius:12px;padding:10px 14px;display:grid;gap:6px}
@@ -200,55 +229,56 @@ main{padding-bottom:72px}
   <div class="hero band"><div class="wrap">
     <div>
       <div id="exNote"></div>
-      <h1 id="hTitle">Sua evolução</h1>
-      <p id="hSub"></p>
+      <p class="eyebrow">Emagrecimento</p>
+      <div id="wHead"></div>
       <div class="figs" id="figs"></div>
-      <div class="row"><button class="pri" data-a="new-sess">Registrar treino</button><button class="ghost" data-a="new-med">Anotar medidas</button></div>
+      <div id="wWhy"></div>
+      <div class="row"><button class="pri" data-a="peso">Peso de hoje</button><button class="ghost" data-a="new-sess">Registrar treino</button></div>
     </div>
     <div class="panel">
-      <header><h3>Minutos por semana</h3><span class="key" id="key"></span></header>
-      <svg class="ch tall" id="chWeeks" data-chart="weeks" role="img" aria-label="Minutos de treino por semana nas últimas 12 semanas"></svg>
-      <p id="barInfo"></p>
+      <header><h3>Peso</h3><span class="seg" id="wRange" role="group" aria-label="Período do gráfico"><button type="button" data-r="30">30d</button><button type="button" data-r="90">90d</button><button type="button" data-r="365">1 ano</button></span></header>
+      <svg class="ch tall" id="chPeso" data-chart="peso" role="img" aria-label="Pesagens e média móvel de 7 dias"></svg>
+      <p class="key" id="pesoKey"><span><i class="pt"></i>Pesagens</span><span><i style="background:var(--acc)"></i>Média de 7 dias</span><span id="pesoMeta" hidden><i class="gl"></i>Meta</span></p>
     </div>
   </div></div>
   <div class="band"><div class="wrap grid2">
     <div>
-      <h2>Medidas corporais</h2>
-      <div class="row" style="margin:-4px 0 8px"><select id="selMed" aria-label="Medida exibida" style="width:auto"></select><span class="sub" id="medDelta" style="margin:0"></span></div>
-      <svg class="ch" data-chart="med" role="img" aria-label="Evolução da medida selecionada"></svg>
+      <h2>Composição corporal</h2>
+      <p class="sub" id="compSub" style="margin-top:0"></p>
+      <div class="figs wf" id="compFigs"></div>
+      <p class="sub" id="compNote"></p>
+      <div class="row"><button class="ghost" data-a="new-med">Anotar medidas</button><a href="#evolucao">Ver evolução</a></div>
     </div>
     <div>
-      <h2>Metas</h2>
+      <h2>Esta semana</h2>
+      <div class="figs wf" id="weekFigs"></div>
       <div id="homeGoals"></div>
-    </div>
-  </div></div>
-  <div class="band" style="padding-top:0"><div class="wrap">
-    <h2>Apple Watch</h2>
-    <div class="wgrid" style="margin-top:0">
-      <div class="rcard" id="ringHome"></div>
-      <div><div class="figs wf" id="wFigsHome"></div><p><a href="#watch">Ver todos os dados do Apple Watch</a></p></div>
-    </div>
-  </div></div>
-  <div class="band" style="padding-top:0"><div class="wrap grid2">
-    <div>
-      <h2>Por modalidade</h2>
-      <p class="sub">Últimos 30 dias, em minutos</p>
-      <div class="mods" id="modBars"></div>
-    </div>
-    <div>
-      <h2>Últimos treinos</h2>
-      <div id="recent"></div>
-      <p><a href="#treinos">Ver histórico completo</a></p>
+      <h2 style="margin-top:32px">Último treino</h2>
+      <div id="lastSess"></div>
+      <p><a href="#treinos">Ver todos os treinos</a></p>
     </div>
   </div></div>
 </section>
 
 <section id="v-treinos" hidden><div class="band"><div class="wrap">
-  <h2>Treinos</h2>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Treinos</h2><button class="pri" data-a="new-sess">Registrar treino</button></div>
+  <p class="sub" id="tSub" style="margin:10px 0 0"></p>
+  <div class="grid2" style="margin-top:18px">
+    <div>
+      <header class="row" style="justify-content:space-between"><h3 style="margin:0">Minutos por semana</h3><span class="key" id="key"></span></header>
+      <svg class="ch tall" id="chWeeks" data-chart="weeks" role="img" aria-label="Minutos de treino por semana nas últimas 12 semanas"></svg>
+      <p class="sub" id="barInfo"></p>
+    </div>
+    <div>
+      <h3 style="margin:0 0 6px">Por modalidade</h3>
+      <p class="sub" style="margin-top:0">Últimos 30 dias, em minutos</p>
+      <div class="mods" id="modBars"></div>
+    </div>
+  </div>
+  <h3 style="margin-top:36px">Histórico</h3>
   <div class="filters">
     <label>Modalidade<select id="fMod"></select></label>
-    <label>Buscar<input id="fBusca" type="search" placeholder="Exercício ou anotação"></label>
-    <button class="pri" data-a="new-sess">Registrar treino</button>
+    <label>Buscar<input id="fBusca" type="search" placeholder="Exercício, WOD ou anotação"></label>
   </div>
   <div id="lista"></div>
 </div></div></section>
@@ -340,6 +370,9 @@ main{padding-bottom:72px}
     <div>
       <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Modalidades</h2><button class="pri" data-a="new-mod">Nova modalidade</button></div>
       <div class="modl" id="modList"></div>
+      <div class="row" style="justify-content:space-between;margin:36px 0 10px"><h2 style="margin:0">Modelos de treino</h2><button class="pri" data-a="new-modelo">Novo modelo</button></div>
+      <p class="sub" style="margin-top:0">Treinos de musculação salvos (A, B, C…) com exercícios, séries, repetições e carga. Toque no modelo ao registrar o treino.</p>
+      <div class="modl" id="modeloList"></div>
     </div>
     <div id="secDados">
       <h2>Seus dados</h2>
@@ -429,6 +462,7 @@ main{padding-bottom:72px}
 </nav>
 
 <script src="dados.js"></script>
+<script src="calc.js"></script>
 <script src="sync.js"></script>
 <script src="app.js"></script>
 </body>

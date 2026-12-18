@@ -15,14 +15,15 @@ const app = extra => ({ v: 2, mods: [mod('m-yoga', 'Yoga'), mod('m-corr', 'Corri
 const ids = l => l.map(x => x.id).sort();
 
 /* ---------- o que sobe ---------- */
-test('só sobem sess, med, metas, mods e watch; exemplos, ui e data do backup ficam no aparelho', () => {
+test('sobem os registros (com versão do formato); exemplos, ui e data do backup ficam no aparelho', () => {
   const S = app({ exemplo: true, sess: [sess('s1', 'm-yoga', '2026-12-01', 60), sess('ex1', 'm-yoga', '2026-11-01', 30, { ex: true })],
     med: [med('e2', '2026-11-01', 80), med('d2', '2026-12-01', 79)].map((x, i) => i ? x : { ...x, ex: true }),
     watch: [{ ...dia('2026-11-02'), ex: true }], metas: [{ id: 'g1', ex: true, tipo: 'sessoes', alvo: 4, mod: '' }] });
   const p = Dados.payload(S);
-  assert.deepEqual(Object.keys(p).sort(), ['med', 'metas', 'mods', 'sess', 'watch']);
+  assert.deepEqual(Object.keys(p).sort(), ['fmt', 'med', 'metas', 'modelos', 'mods', 'sess', 'watch']);
+  assert.equal(p.fmt, Dados.FMT);
   assert.deepEqual(ids(p.sess), ['s1']);
-  assert.deepEqual(ids(p.med), ['d2']);
+  assert.deepEqual(p.med.map(m => m.data), ['2026-12-01']);
   assert.equal(p.watch.length, 0); assert.equal(p.metas.length, 0);
   assert.ok(!JSON.stringify(p).includes('lastBackup') && !JSON.stringify(p).includes('"ui"'));
 });
@@ -167,7 +168,7 @@ function device(cloud, user, S, answers, phrase) {
     seal: async s => Sync.seal(await keyP, FAST, s, user), open: async e => Sync.open(await keyP, e, user),
     getLocal: () => Dados.payload(d.S), setLocal: s => { d.S = Dados.combine(d.S, s); },
     getMeta: () => d.meta, setMeta: m => { d.meta = m; },
-    normalize: Dados.normalize, ui
+    normalize: Dados.normalize, tooNew: Dados.tooNew, adopt: Dados.adopt, ui
   });
   d.run = () => d.engine.run();
   return d;
@@ -207,7 +208,7 @@ test('dois aparelhos: mudanças feitas offline nos dois são juntadas sem perder
   assert.equal((await A.run()).status, 'pulled');
   for (const d of [A, B]) {
     assert.deepEqual(ids(d.S.sess), ['a', 'x']);
-    assert.deepEqual(ids(d.S.med), ['y']);
+    assert.deepEqual(ids(d.S.med), ['m-2026-12-05']);
     assert.deepEqual(d.S.watch.map(w => w.id), ['w-2026-12-05']);
   }
   assert.equal(cloud.rows.u1.rev, 3);
@@ -305,4 +306,131 @@ test('cada conta só enxerga a própria linha', async () => {
   const outra = device(cloud, 'u2', app(), { backup: true });
   assert.equal((await outra.run()).status, 'uploaded');
   assert.equal(outra.S.sess.length, 0);
+});
+
+/* ---------- proteção dos dados entre versões do app ---------- */
+// Aparelho com a versão antiga (formato 1): só conhecia 5 listas e descartava o resto ao gravar.
+const V1 = ['mods', 'sess', 'med', 'metas', 'watch'];
+const v1normalize = s => Object.fromEntries(V1.map(k => [k, JSON.parse(JSON.stringify((s && s[k]) || [])).filter(x => !x.ex)]));
+function oldDevice(cloud, user, S) {
+  const d = { S, meta: null };
+  d.engine = Sync.createEngine({
+    api: cloud.api(user), device: 'antigo',
+    seal: async s => Sync.seal(await Sync.deriveKey('girafa azul pula muro', FAST), FAST, s, user),
+    open: async e => Sync.open(await Sync.deriveKey('girafa azul pula muro', FAST), e, user),
+    getLocal: () => v1normalize(d.S), setLocal: s => { d.S = { ...d.S, ...s }; },
+    getMeta: () => d.meta, setMeta: m => { d.meta = m; }, normalize: v1normalize,
+    ui: { beforeFirst: async () => true, chooseFirst: async () => 'merge', emptyLocal: async () => null, resolve: async () => null }
+  });
+  d.run = () => d.engine.run();
+  return d;
+}
+
+test('listas e campos desconhecidos são preservados na sincronização, na junção e na volta', async () => {
+  const S = app({ sess: [sess('s1', 'm-yoga', '2026-12-01', 60, { novoCampo: { x: 1 } })], suplementos: [{ id: 'k1', nome: 'Creatina' }], diario: 'texto' });
+  const p = Dados.payload(S);
+  assert.deepEqual(p.suplementos, [{ id: 'k1', nome: 'Creatina' }]);
+  assert.equal(p.diario, 'texto');
+  assert.deepEqual(p.sess[0].novoCampo, { x: 1 });
+  const cloud = fakeCloud();
+  await device(cloud, 'u1', S, { backup: true }).run();
+  const B = device(cloud, 'u1', app(), { backup: true });
+  await B.run();
+  assert.deepEqual(B.S.suplementos, [{ id: 'k1', nome: 'Creatina' }]);
+  assert.deepEqual(B.S.sess[0].novoCampo, { x: 1 });
+  B.S.suplementos.push({ id: 'k2', nome: 'Whey' });
+  const A2 = device(cloud, 'u1', JSON.parse(JSON.stringify(S)), { backup: true });
+  A2.S.suplementos.push({ id: 'k3', nome: 'Cafeína' });
+  A2.meta = { rev: 1, base: Sync.canon(Dados.payload(S)) };
+  await B.run(); await A2.run();
+  assert.deepEqual(ids((await cloudData(cloud, 'u1')).suplementos), ['k1', 'k2', 'k3']);
+});
+
+test('nuvem com formato mais novo: o app não grava nada e pede para atualizar', async () => {
+  const cloud = fakeCloud();
+  const k = await Sync.deriveKey('girafa azul pula muro', FAST);
+  cloud.rows.u1 = { rev: 4, enc: await Sync.seal(k, FAST, { fmt: Dados.FMT + 1, sess: [sess('a', 'x', '2026-12-01', 60)], coisaNova: [{ id: 'n1' }] }, 'u1'), device: 'novo' };
+  const A = device(cloud, 'u1', app({ sess: [sess('b', 'm-yoga', '2026-12-02', 30)] }), { backup: true, first: 'merge' });
+  await assert.rejects(A.run(), e => e.code === 'too-new');
+  A.meta = { rev: 4, base: Sync.canon(Dados.payload(app())) };
+  await assert.rejects(A.run(), e => e.code === 'too-new');
+  assert.equal(cloud.rows.u1.rev, 4); // nada foi gravado
+  assert.equal(cloud.writes.length, 0);
+  assert.deepEqual(ids(A.S.sess), ['b']);
+});
+
+test('aparelho com versão antiga não apaga da nuvem os modelos nem os campos novos', async () => {
+  const cloud = fakeCloud();
+  const modelos = [{ id: 'mdA', nome: 'A', mod: 'm-musc', exs: [{ n: 'Supino', s: 4, r: 10, kg: 60 }] }];
+  const A = device(cloud, 'u1', app({ mods: [mod('m-musc', 'Musculação')], modelos,
+    sess: [sess('s1', 'm-musc', '2026-12-01', 60, { exs: [{ n: 'Supino', s: 4, r: 10, kg: 60 }], modelo: 'mdA' })] }), { backup: true });
+  await A.run();
+  const velho = oldDevice(cloud, 'u1', { mods: [], sess: [], med: [], metas: [], watch: [] });
+  await velho.run();                       // recebe da nuvem (sem modelos: ele não conhece)
+  const s1 = velho.S.sess.find(s => s.id === 's1');
+  delete s1.exs; delete s1.modelo; s1.dur = 65; // o app antigo reescrevia o treino sem os campos novos
+  velho.S.med = [med('v1', '2026-12-03', 81)];
+  assert.equal((await velho.run()).status, 'pushed');
+  assert.equal((await cloudData(cloud, 'u1')).modelos, undefined); // a versão antiga gravou sem modelos
+  assert.equal((await A.run()).status, 'pulled');  // A não mudou nada: recebe e devolve à nuvem o que faltava
+  const c = await cloudData(cloud, 'u1');
+  assert.deepEqual(ids(c.modelos), ['mdA']);
+  assert.deepEqual(ids(A.S.modelos), ['mdA']);
+  const t = c.sess.find(s => s.id === 's1');
+  assert.equal(t.dur, 65);                 // a mudança da versão antiga entra
+  assert.equal(t.exs[0].kg, 60);           // e os campos novos continuam
+  assert.equal(t.modelo, 'mdA');
+  assert.equal(c.med.length, 1);
+  assert.equal(c.fmt, Dados.FMT);
+});
+
+test('modelos de treino: dois aparelhos juntam sem duplicar e sem perder', async () => {
+  const cloud = fakeCloud();
+  const ex = n => [{ n, s: 4, r: 10, kg: 50 }];
+  const A = device(cloud, 'u1', app({ mods: [mod('a-musc', 'Musculação')], sess: [sess('s1', 'a-musc', '2026-12-01', 60)],
+    modelos: [{ id: 'a-A', nome: 'A', mod: 'a-musc', exs: ex('Supino') }] }), { backup: true });
+  await A.run();
+  // B (outro id para a mesma modalidade) criou o mesmo A e um B diferente
+  const B = device(cloud, 'u1', app({ mods: [mod('b-musc', 'musculação')], sess: [sess('s2', 'b-musc', '2026-12-02', 50, { modelo: 'b-A' })],
+    modelos: [{ id: 'b-A', nome: 'A', mod: 'b-musc', exs: ex('Supino') }, { id: 'b-B', nome: 'B', mod: 'b-musc', exs: ex('Agachamento') }] }), { backup: true, first: 'merge' });
+  assert.equal((await B.run()).status, 'merged');
+  await A.run();
+  for (const d of [A, B]) {
+    assert.deepEqual(d.S.modelos.map(m => m.nome).sort(), ['A', 'B']);
+    assert.ok(d.S.modelos.every(m => m.mod === 'a-musc'));
+    assert.equal(d.S.sess.find(s => s.id === 's2').modelo, 'a-A');
+  }
+  // os dois editam modelos diferentes: as duas mudanças ficam
+  A.S.modelos.find(m => m.nome === 'A').exs[0].kg = 55;
+  B.S.modelos.find(m => m.nome === 'B').exs.push({ n: 'Afundo', s: 3, r: 12, kg: null });
+  await A.run(); assert.equal((await B.run()).status, 'merged'); await A.run();
+  for (const d of [A, B]) {
+    assert.equal(d.S.modelos.find(m => m.nome === 'A').exs[0].kg, 55);
+    assert.equal(d.S.modelos.find(m => m.nome === 'B').exs.length, 2);
+  }
+  // o mesmo modelo editado nos dois: pergunta
+  A.S.modelos.find(m => m.nome === 'A').exs[0].kg = 60;
+  B.S.modelos.find(m => m.nome === 'A').exs[0].kg = 57.5;
+  await A.run();
+  assert.equal((await B.run()).status, 'conflict');
+  assert.equal(B.lastConflicts[0].key, 'modelos');
+});
+
+test('peso repetido no mesmo dia: uma anotação por dia, sem perder outras medidas', async () => {
+  const p = Dados.normalize({ med: [{ id: 'x1', data: '2026-12-10', cintura: 90 }, { id: 'x2', data: '2026-12-10', peso: 80.2 }] });
+  assert.deepEqual(p.med, [{ id: 'm-2026-12-10', data: '2026-12-10', cintura: 90, peso: 80.2 }]);
+  // valores diferentes no mesmo campo: os dois ficam (nada é descartado)
+  const q = Dados.normalize({ med: [{ id: 'x1', data: '2026-12-10', peso: 80 }, { id: 'x2', data: '2026-12-10', peso: 81 }] });
+  assert.equal(q.med.length, 2); assert.equal(q.med[0].id, 'm-2026-12-10');
+  // dois aparelhos pesam no mesmo dia: mesmo item; valores diferentes viram pergunta
+  const cloud = fakeCloud();
+  const A = device(cloud, 'u1', app({ sess: [sess('s', 'm-yoga', '2026-12-01', 30)] }), { backup: true }); await A.run();
+  const B = device(cloud, 'u1', app(), { backup: true }); await B.run();
+  A.S.med.push({ id: Dados.mid('2026-12-10'), data: '2026-12-10', peso: 80.1 });
+  B.S.med.push({ id: Dados.mid('2026-12-10'), data: '2026-12-10', cintura: 89 });
+  await A.run();
+  const r = await B.run();
+  assert.equal(r.status, 'conflict');
+  B.answers.resolve = 'remote'; await B.run();
+  assert.equal((await cloudData(cloud, 'u1')).med.filter(m => m.data === '2026-12-10').length, 1);
 });
