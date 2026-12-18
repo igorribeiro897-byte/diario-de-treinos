@@ -7,6 +7,8 @@
  * - Dia do Apple Watch tem id fixo pela data ("w-AAAA-MM-DD"); medidas do mesmo dia também ("m-AAAA-MM-DD").
  * - Valores importados do Apple Watch ficam marcados em "imp" (importa.js). Dois aparelhos que importaram o mesmo
  *   dia em horas diferentes se juntam sozinhos (juntarImportados); o digitado sempre vence o importado.
+ * - Dieta: refeições têm id próprio; o dia da dieta tem id fixo ("d-AAAA-MM-DD") e se junta campo a campo entre
+ *   aparelhos (juntarDia); a água fica por aparelho e soma.
  * - Modalidades de mesmo nome viram uma só (treinos e metas são reapontados). Modelos de treino iguais
  *   (mesmo nome, modalidade e exercícios) criados em dois aparelhos viram um só. Treinos manuais mantêm o próprio id.
  * Funciona no navegador (window.Dados) e no Node (testes).
@@ -21,8 +23,8 @@
   const V1_LISTS = ['mods', 'sess', 'med', 'metas', 'watch'];
   // Campos criados no formato 2 que uma versão do formato 1 apagava ao editar um item.
   const V2_FIELDS = { sess: ['exs', 'wod', 'modelo'], mods: ['reg'] };
-  const LISTS = ['mods', 'sess', 'med', 'metas', 'watch', 'modelos', 'mapaWatch'];  // listas que esta versão conhece
-  const CONFIG = ['mods', 'modelos', 'mapaWatch'];                                  // configuração: sozinha não conta como "dados"
+  const LISTS = ['mods', 'sess', 'med', 'metas', 'watch', 'modelos', 'mapaWatch', 'refeicoes', 'favoritos', 'dieta', 'suplementos', 'dietaCfg']; // listas que esta versão conhece
+  const CONFIG = ['mods', 'modelos', 'mapaWatch', 'favoritos', 'suplementos', 'dietaCfg'];                                  // configuração: sozinha não conta como "dados"
   const LOCAL = ['v', 'fmt', 'ui', 'lastBackup', 'restoredHere', 'exemplo', 'exLegacy']; // nunca sobem
   const clone = x => x === undefined ? undefined : JSON.parse(JSON.stringify(x));
   const isEx = x => !!(x && typeof x === 'object' && x.ex);
@@ -37,6 +39,7 @@
   const byStr = (a, b) => String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0;
 
   const wid = data => 'w-' + data;
+  const did = data => 'd-' + data;
   const mid = data => 'm-' + data;
   const normName = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
   const blank = v => v === undefined || v === null || v === '';
@@ -51,6 +54,22 @@
       const prev = by.get(it.id);
       if (!prev) { by.set(it.id, it); out.push(it); continue; }
       for (const k of Object.keys(it)) if (blank(prev[k])) prev[k] = it[k];
+    }
+    return out.sort((a, b) => byStr(a.data, b.data));
+  }
+
+  /* Dieta: um registro por dia, id "d-AAAA-MM-DD". Dois da mesma data viram um: o primeiro manda e o outro completa
+   * campos vazios; suplementos e água (objetos por chave) se unem chave a chave. */
+  function fixDias(list) {
+    const by = new Map(), out = [];
+    for (const w of list) {
+      if (!w.data) { out.push(w); continue; }
+      const it = clone({ ...w, id: did(w.data) }), prev = by.get(it.id);
+      if (!prev) { by.set(it.id, it); out.push(it); continue; }
+      for (const k of Object.keys(it)) {
+        if (blank(prev[k])) prev[k] = it[k];
+        else if (isObj(prev[k]) && isObj(it[k])) for (const j of Object.keys(it[k])) if (!(j in prev[k])) prev[k][j] = it[k][j];
+      }
     }
     return out.sort((a, b) => byStr(a.data, b.data));
   }
@@ -136,6 +155,27 @@
     return out;
   }
 
+  /* Dia da dieta mudado nos dois aparelhos: junta campo a campo (e, dentro de suplementos e água, chave a chave).
+   * Só há conflito quando o mesmo campo mudou para valores diferentes (ex.: aderência). Cada aparelho grava a água
+   * na própria chave, então a água dos dois sempre soma. */
+  function junta3(l, r, b) {
+    l = isObj(l) ? l : {}; r = isObj(r) ? r : {}; b = isObj(b) ? b : {};
+    const out = {};
+    for (const f of new Set([...Object.keys(l), ...Object.keys(r)])) {
+      const lv = l[f], rv = r[f], bv = b[f]; let v;
+      if (same(lv, rv)) v = lv;
+      else if (same(lv, bv)) v = rv;
+      else if (same(rv, bv)) v = lv;
+      else if ((isObj(lv) || lv === undefined) && (isObj(rv) || rv === undefined) && (isObj(lv) || isObj(rv))) { v = junta3(lv, rv, bv); if (v === undefined) return undefined; }
+      else return undefined;
+      if (v !== undefined) out[f] = clone(v);
+    }
+    return out;
+  }
+  const juntarDia = (l, r, b) => junta3(l, r, b);
+  // Junção automática usada pela sincronização: dia da dieta ou valores importados do Apple Watch.
+  const autoMerge = (key, l, r, b) => key === 'dieta' ? juntarDia(l, r, b) : juntarImportados(key, l, r, b);
+
   // Treino do Watch juntado a um treino digitado em outro aparelho: o avulso some e completa o digitado.
   function fixJuntados(sess) {
     if (!Array.isArray(sess)) return sess;
@@ -165,6 +205,7 @@
     }
     out.watch = fixWatch(arr(out.watch));
     out.med = fixMed(arr(out.med));
+    out.dieta = fixDias(arr(out.dieta));
     out.sess = fixJuntados(out.sess);
     unifyMods(out); unifyModelos(out);
     out.fmt = FMT;
@@ -203,6 +244,9 @@
     S.med = [...fixMed(arr(S.med).filter(x => !isEx(x))), ...exM.map(x => ({ ...x }))].sort((a, b) => byStr(a.data, b.data));
     // exemplos ficam com id próprio para não ocupar o id do dia
     for (const x of S.med) if (isEx(x) && x.id === mid(x.data)) x.id = 'ex-' + x.id;
+    const realD = new Set(arr(S.dieta).filter(x => !isEx(x)).map(x => x.data));
+    S.dieta = [...fixDias(arr(S.dieta).filter(x => !isEx(x))), ...arr(S.dieta).filter(x => isEx(x) && !realD.has(x.data))]
+      .map(x => isEx(x) && x.id === did(x.data) ? { ...x, id: 'ex-' + x.id } : x).sort((a, b) => byStr(a.data, b.data));
     S.sess = fixJuntados(S.sess);
     unifyMods(S); unifyModelos(S);
     return S;
@@ -235,11 +279,11 @@
       if (!ex.length) continue;
       ex.forEach(x => { if (x.mod) x.mod = remap(x.mod); });
       const cur = Array.isArray(out[k]) ? out[k] : [];
-      out[k] = k === 'watch' || k === 'med' ? [...cur, ...ex.filter(x => !cur.some(w => w.data === x.data))] : [...cur, ...ex];
+      out[k] = k === 'watch' || k === 'med' || k === 'dieta' ? [...cur, ...ex.filter(x => !cur.some(w => w.data === x.data))] : [...cur, ...ex];
     }
     return out;
   }
 
   return { FMT, LISTS, LOCAL, wid, mid, normName, canon, fixWatch, fixMed, unifyMods, unifyModelos, normalize, tooNew, adopt,
-    tidy, payload, legacyBlocked, isEmpty, counts, combine, juntarImportados, fixJuntados };
+    tidy, payload, legacyBlocked, isEmpty, counts, combine, juntarImportados, fixJuntados, did, fixDias, juntarDia, autoMerge };
 });

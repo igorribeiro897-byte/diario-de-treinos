@@ -30,7 +30,7 @@
   // Vazio = sem treinos, medidas, metas nem dias do Watch lançados pela pessoa
   // (modalidades sozinhas e itens de exemplo contam como vazio).
   const DATA_LISTS = ['sess', 'med', 'metas', 'watch'];
-  function isEmpty(S) {
+  function isEmptyPadrao(S) {
     if (!S || typeof S !== 'object') return true;
     return !DATA_LISTS.some(k => Array.isArray(S[k]) && S[k].some(x => x && !x.ex));
   }
@@ -261,6 +261,7 @@
    */
   function createEngine(deps) {
     const ui = deps.ui;
+    const isEmpty = deps.isEmpty || isEmptyPadrao; // o app diz o que conta como "dados" (ex.: refeições)
     async function run() {
       const RETRY = {};
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -361,6 +362,6 @@
     return { run };
   }
 
-  return { canon, same, isEmpty, counts, merge3, resolve, ITER, newKdf, phraseProblem, deriveKey, seal, open, b64, unb64,
+  return { canon, same, isEmpty: isEmptyPadrao, counts, merge3, resolve, ITER, newKdf, phraseProblem, deriveKey, seal, open, b64, unb64,
     createClient, createEngine, AUTH_MSG, AAD, TABLE };
 });

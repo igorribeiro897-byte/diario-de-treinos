@@ -136,6 +136,29 @@ button.lnk{background:none;border:0;padding:0;color:var(--acc);text-decoration:u
 .ipign{font-size:13px;padding-left:18px}.ipign code{word-break:break-all}
 pre.fmt{background:var(--card);border-radius:10px;padding:10px;font-size:13px;overflow:auto;margin:0;white-space:pre}
 .help{display:grid;gap:10px;font-size:15px;line-height:1.45}.help h3{margin:10px 0 0}.help ol,.help ul{margin:0;padding-left:20px;display:grid;gap:6px}.help p{margin:0}
+.dband{padding-top:28px;padding-bottom:28px}
+.dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.dtop h2{margin:0}
+.dprot{margin:10px 0 6px;font-size:16px}.dprot b{font:800 34px/1 "Barlow Condensed",sans-serif;margin-right:4px}
+.dbar{height:10px;border-radius:99px;background:var(--card);overflow:hidden;max-width:560px}.dbar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.dfav{display:flex;gap:8px;overflow-x:auto;padding:4px 0;margin:10px 0 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dfav::-webkit-scrollbar{display:none}
+.dfav button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--bg);font-size:15px;padding:0 14px}
+.dfav button span{color:var(--mute);font-weight:500;margin-left:2px}
+.dfr{display:flex;gap:8px;align-items:center;margin-top:10px}.dfr .dfav{margin:0;flex:1;min-width:0}
+.dfr>button.add{flex:0 0 auto;background:var(--ink);color:var(--bg);border:1.5px solid var(--ink);padding:0 14px;font-size:15px}
+#v-inicio:not([hidden]){display:flex;flex-direction:column}
+@media (max-width:760px){.dband{order:-1;padding-top:20px;padding-bottom:20px}}
+.dfav button[aria-pressed=true],.dtog[aria-pressed=true]{border-color:var(--acc);background:light-dark(#e8ecf8,#1d2547);color:var(--acc)}
+.dseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;max-width:560px}
+.dseg button{border:1.5px solid var(--line);background:var(--bg);padding:0 6px;font-size:15px;border-radius:12px}
+.dseg button[aria-pressed=true]{border-color:var(--acc);background:light-dark(#e8ecf8,#1d2547);color:var(--acc)}
+.dtog{border:1.5px solid var(--line);background:var(--bg)}
+.dagua{gap:8px;margin-top:10px;font-size:15px}
+.dmore{margin:12px 0 0;font-size:15px}
+.ddias{display:grid;gap:8px}.ddias>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.ddias .dd{min-width:0}.ddias .dd .sub{margin:2px 0 0;font-size:14px}
+.dchip{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:1px 8px;background:var(--card);color:var(--mute);margin-left:6px}
+table.dt{width:100%;border-collapse:collapse;font-size:14px}table.dt th,table.dt td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.dml{display:grid;grid-template-columns:1fr 90px 44px;gap:6px;align-items:center}
 .hnote{background:light-dark(#fff6e5,#33270f);border-radius:10px;padding:8px 12px;font-size:14px}
 .hero .note button{background:#fff;color:#a52a15}
 .exchip{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border:1px dashed var(--mute);border-radius:99px;color:var(--mute);margin-left:6px;vertical-align:1px}
@@ -254,6 +277,7 @@ main{padding-bottom:72px}
       <p class="key" id="pesoKey"><span><i class="pt"></i>Pesagens</span><span><i style="background:var(--acc)"></i>Média de 7 dias</span><span id="pesoMeta" hidden><i class="gl"></i>Meta</span></p>
     </div>
   </div></div>
+  <div class="band dband"><div class="wrap" id="dietaCard"></div></div>
   <div class="band"><div class="wrap grid2">
     <div>
       <h2>Composição corporal</h2>
@@ -372,6 +396,20 @@ main{padding-bottom:72px}
   <p class="sub" id="tWatchMore" style="margin-top:10px"></p>
 </div></div></section>
 
+<section id="v-dieta" hidden><div class="band"><div class="wrap">
+  <p style="margin:0 0 8px"><a href="#inicio">← Início</a></p>
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0;font-size:clamp(32px,5vw,44px)">Dieta</h2><div class="row"><button class="pri" data-a="d-prot">+ proteína</button><button class="ghost" data-a="go-dieta-ajustes">Ajustes da dieta</button></div></div>
+  <div class="figs wf" id="dFigs"></div>
+  <p class="sub" id="dNote" style="max-width:760px"></p>
+  <div class="grid2" style="margin-top:24px">
+    <div><h3>Aderência nos últimos 30 dias</h3><div id="dAder"></div></div>
+    <div><h3>Por semana</h3><div id="dSem"></div>
+      <p class="sub" style="font-size:14px">Proteína e aderência aparecem ao lado do peso médio só para comparar. Isso não mostra o que causou o quê.</p></div>
+  </div>
+  <h3 style="margin-top:32px">Dias</h3>
+  <div id="dDias" class="ddias"></div>
+</div></div></section>
+
 <section id="v-ajustes" hidden><div class="band"><div class="wrap">
   <h2 style="font-size:clamp(32px,5vw,44px)">Ajustes</h2>
   <div id="bkNote"></div>
@@ -390,6 +428,19 @@ main{padding-bottom:72px}
       <div class="modl" id="modeloList"></div>
     </div>
     <div id="secDados">
+      <div id="secDieta" style="margin-bottom:40px">
+        <h2>Dieta</h2>
+        <div id="dAjMeta"></div>
+        <div class="row" style="justify-content:space-between;margin:24px 0 8px"><h3 style="margin:0">Favoritos</h3><button class="sm pri" data-a="d-new-fav">Novo favorito</button></div>
+        <p class="sub" style="margin-top:0;font-size:14px">Nome e gramas de proteína, como “Whey” ou “Marmita”. Um toque no Início lança uma porção. Mudar um favorito não muda as refeições já lançadas.</p>
+        <div class="modl" id="dFavList"></div>
+        <div class="row" style="justify-content:space-between;margin:24px 0 8px"><h3 style="margin:0">Suplementos</h3><button class="sm pri" data-a="d-new-sup">Novo suplemento</button></div>
+        <p class="sub" style="margin-top:0;font-size:14px">Lista para marcar no dia. Marcar um suplemento não soma proteína; whey com proteína é um favorito.</p>
+        <div class="modl" id="dSupList"></div>
+        <label class="chk" style="margin-top:20px"><input type="checkbox" id="dAguaOn"><span>Mostrar água no Início (botões de +300 e +500 ml)</span></label>
+        <label style="margin-top:20px">Plano alimentar (cole aqui o plano da sua nutricionista)<textarea id="dPlanoTxt" rows="6" placeholder="Café da manhã: …"></textarea></label>
+        <div class="row" style="margin-top:8px"><button class="sm pri" data-a="d-save-plano">Salvar plano</button><span class="sub" id="dPlanoMsg" style="margin:0"></span></div>
+      </div>
       <h2>Seus dados</h2>
       <p class="sub" style="margin-top:0">Tudo fica salvo só neste aparelho, neste navegador. Guarde um backup em arquivo de vez em quando: limpar os dados do navegador apaga o histórico.</p>
       <p class="hint" id="bkStatus"></p>
@@ -480,6 +531,7 @@ main{padding-bottom:72px}
 <script src="calc.js"></script>
 <script src="sync.js"></script>
 <script src="importa.js"></script>
+<script src="dieta.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

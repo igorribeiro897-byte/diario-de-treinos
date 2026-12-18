@@ -20,7 +20,7 @@ test('sobem os registros (com versão do formato); exemplos, ui e data do backup
     med: [med('e2', '2026-11-01', 80), med('d2', '2026-12-01', 79)].map((x, i) => i ? x : { ...x, ex: true }),
     watch: [{ ...dia('2026-11-02'), ex: true }], metas: [{ id: 'g1', ex: true, tipo: 'sessoes', alvo: 4, mod: '' }] });
   const p = Dados.payload(S);
-  assert.deepEqual(Object.keys(p).sort(), ['fmt', 'mapaWatch', 'med', 'metas', 'modelos', 'mods', 'sess', 'watch']);
+  assert.deepEqual(Object.keys(p).sort(), ['dieta', 'dietaCfg', 'favoritos', 'fmt', 'mapaWatch', 'med', 'metas', 'modelos', 'mods', 'refeicoes', 'sess', 'suplementos', 'watch']);
   assert.equal(p.fmt, Dados.FMT);
   assert.deepEqual(ids(p.sess), ['s1']);
   assert.deepEqual(p.med.map(m => m.data), ['2026-12-01']);
@@ -168,7 +168,7 @@ function device(cloud, user, S, answers, phrase) {
     seal: async s => Sync.seal(await keyP, FAST, s, user), open: async e => Sync.open(await keyP, e, user),
     getLocal: () => Dados.payload(d.S), setLocal: s => { d.S = Dados.combine(d.S, s); },
     getMeta: () => d.meta, setMeta: m => { d.meta = m; },
-    normalize: Dados.normalize, tooNew: Dados.tooNew, adopt: Dados.adopt, auto: Dados.juntarImportados, ui
+    normalize: Dados.normalize, tooNew: Dados.tooNew, adopt: Dados.adopt, auto: Dados.autoMerge, isEmpty: Dados.isEmpty, ui
   });
   d.run = () => d.engine.run();
   return d;
@@ -461,4 +461,49 @@ test('Apple Watch em dois aparelhos: importar no iPhone e no iPad não duplica n
   assert.equal(c.watch.find(w => w.data === '2026-12-17').exe, 45);
   assert.equal(c.mapaWatch.length, 1);
   assert.equal(Dados.canon(Dados.payload(A.S)), Dados.canon(Dados.payload(B.S)));
+});
+
+test('Dieta em dois aparelhos no mesmo dia: refeições somam, campos do dia se juntam e a água soma, sem perguntar', async () => {
+  const cloud = fakeCloud();
+  const A = device(cloud, 'u1', app({ refeicoes: [], dieta: [], suplementos: [{ id: 'cre', nome: 'Creatina' }] }), { backup: true });
+  await A.run();
+  const B = device(cloud, 'u1', app(), { backup: true });
+  await B.run();
+  const D = '2026-12-18', did = Dados.did(D);
+  // iPhone: refeição, aderência, creatina e 600 ml; iPad: outra refeição, plantão e 500 ml — antes de sincronizar
+  A.S.refeicoes.push({ id: 'r-a', data: D, g: 40, nome: 'Marmita', fav: 'f1' });
+  A.S.dieta.push({ id: did, data: D, ader: 'plano', sup: { cre: true }, agua: { iphone: 600 } });
+  B.S.refeicoes.push({ id: 'r-b', data: D, g: 24, nome: 'Whey' });
+  B.S.dieta.push({ id: did, data: D, plantao: true, agua: { ipad: 500 } });
+  await A.run(); assert.equal((await B.run()).status, 'merged'); await A.run();
+  assert.deepEqual([...A.asked, ...B.asked].filter(x => x.startsWith('conflict')), []);
+  const c = await cloudData(cloud, 'u1');
+  assert.deepEqual(ids(c.refeicoes), ['r-a', 'r-b']);
+  assert.deepEqual(c.dieta, [{ id: did, data: D, ader: 'plano', plantao: true, sup: { cre: true }, agua: { iphone: 600, ipad: 500 } }]);
+  assert.equal(Dados.canon(Dados.payload(A.S)), Dados.canon(Dados.payload(B.S)));
+  // mais água nos dois aparelhos (cada um na própria chave): soma
+  A.S.dieta[0].agua.iphone = 900; B.S.dieta[0].agua.ipad = 1000;
+  await A.run(); await B.run(); await A.run();
+  const c2 = await cloudData(cloud, 'u1');
+  assert.deepEqual(c2.dieta[0].agua, { iphone: 900, ipad: 1000 });
+  // desfazer uma refeição no iPhone apaga também no iPad
+  A.S.refeicoes = A.S.refeicoes.filter(r => r.id !== 'r-a');
+  await A.run(); await B.run();
+  assert.deepEqual(ids(B.S.refeicoes), ['r-b']);
+  // aderência mudada para valores diferentes nos dois: aí pergunta
+  A.S.dieta[0].ader = 'fora'; B.S.dieta[0].ader = 'meio';
+  await A.run();
+  assert.equal((await B.run()).status, 'conflict');
+});
+
+test('aparelho só com dieta não é "vazio": a nuvem não apaga suas refeições', async () => {
+  const cloud = fakeCloud();
+  const A = device(cloud, 'u1', app({ sess: [sess('s1', 'm-yoga', '2026-12-01', 60)] }), { backup: true });
+  await A.run();
+  const B = device(cloud, 'u1', app({ refeicoes: [{ id: 'r1', data: '2026-12-18', g: 30, nome: '' }] }), { backup: true, first: 'merge' });
+  await B.run();
+  assert.ok(B.asked.includes('first'));            // perguntou: juntar ou usar a nuvem (não substituiu calado)
+  const c = await cloudData(cloud, 'u1');
+  assert.deepEqual(ids(c.refeicoes), ['r1']);
+  assert.deepEqual(ids(c.sess), ['s1']);
 });
