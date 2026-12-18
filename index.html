@@ -2,16 +2,25 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diário de treinos</title>
-<meta name="claude:search" content="App para registrar treinos e acompanhar a evolução do corpo. Cadastre modalidades como musculação, yoga, crossfit e corrida, registre cada sessão com duração e atividades, defina metas semanais ou de medidas e anote peso e circunferências. A tela inicial mostra gráficos de minutos por semana, evolução das medidas e progresso das metas, num visual esportivo vermelho e branco. Uma aba guarda os dados do Apple Watch (anéis de movimento, exercício e em pé, passos, FC em repouso, VO2 máx. e sono com fases REM, essencial e profundo, além de calorias ativas, em repouso e totais e frequência cardíaca: mínima, média, máxima, caminhando, variabilidade, recuperação e zonas nos treinos), digitados ou importados de CSV. Parecido com um diário de academia ou rastreador fitness; os dados ficam no navegador.">
+<meta name="claude:search" content="App instalável para registrar treinos e acompanhar a evolução do corpo: modalidades, sessões com duração e atividades, metas, medidas corporais e dados do Apple Watch (anéis, calorias, frequência cardíaca e sono), com gráficos na tela inicial. Funciona sem internet, guarda os dados no aparelho e faz backup em arquivo .json. Visual esportivo vermelho e branco com barra de navegação inferior no celular, como um diário de academia ou rastreador fitness.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#cf3a22" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#9b2a18" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treinos">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#15110f);--ink:light-dark(#1a1614,#f4efeb);--mute:light-dark(#675e58,#aaa09a);
 --line:light-dark(#ebe4df,#2f2824);--card:light-dark(#f6f2ef,#1f1916);
---red:light-dark(#cf3a22,#9b2a18);--redink:#fff;--acc:light-dark(#2347d8,#86a0ff);--ok:light-dark(#1f7a4d,#5fd39a)}
+--red:light-dark(#cf3a22,#9b2a18);--redtxt:light-dark(#c2361f,#ff8a70);--redink:#fff;--acc:light-dark(#2347d8,#86a0ff);--ok:light-dark(#1f7a4d,#5fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -33,13 +42,28 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
 .band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin-inline:auto}
 .scroll{overflow-x:auto}
-nav{position:sticky;top:0;z-index:5;background:var(--red);color:var(--redink);border-bottom:1px solid rgb(0 0 0/.12)}
-nav .wrap{display:flex;align-items:center;gap:6px;padding:8px max(5vw,16px);max-width:none}
-nav b{font-family:"Barlow Condensed";font-size:24px;font-weight:800;margin-right:auto;white-space:nowrap}
-nav .scroll{display:flex;gap:2px}
-nav a{flex:none;color:inherit;text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:600;opacity:.85}
-nav a[aria-current]{background:rgb(255 255 255/.2);opacity:1}
-@media(max-width:620px){nav .wrap{flex-wrap:wrap}nav b{width:100%;font-size:21px}nav .scroll{margin-inline:-10px}}
+#top{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top,0px);background:var(--red);color:var(--redink);border-bottom:1px solid rgb(0 0 0/.12)}
+#top .wrap{display:flex;align-items:center;gap:6px;padding:8px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));max-width:none}
+#top b{font-family:"Barlow Condensed";font-size:24px;font-weight:800;margin-right:auto;white-space:nowrap}
+#top .scroll{display:flex;gap:2px}
+#top a{flex:none;color:inherit;text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:600;opacity:.85}
+#top a[aria-current]{background:rgb(255 255 255/.2);opacity:1}
+#top .gear{display:none}
+.tabbar{display:none}
+.tabbar svg,#top .gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(max-width:760px){
+#top #tabs{display:none}
+#top b{font-size:22px}
+#top .gear{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 12px}
+.fab{display:none}
+.tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--bg);border-top:1px solid var(--line);padding:6px max(6px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;font-size:13px;font-weight:600;color:var(--mute);text-decoration:none;border-radius:12px}
+.tabbar a[aria-current]{color:var(--redtxt)}
+.tabbar .plus{justify-self:center;width:54px;height:54px;min-height:54px;padding:0;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 4px 14px rgb(0 0 0/.25)}
+.tabbar .plus svg{width:28px;height:28px;stroke-width:2.6}
+main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+#toast,#upd{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+}
 .hero{background:var(--red);color:var(--redink)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,48px);align-items:center}
 @media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
@@ -100,12 +124,21 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 .empty p{margin:0 0 12px}
 .note{font-size:14px;color:var(--mute);background:var(--card);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:20px}
 .hero .note{background:rgb(0 0 0/.15);color:#fff}
+.hero .note button{background:#fff;color:#a52a15}
+.exchip{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border:1px dashed var(--mute);border-radius:99px;color:var(--mute);margin-left:6px;vertical-align:1px}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;font-weight:500}
+.chk input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--red)}
+.steps{margin:0 0 14px;padding-left:22px}.steps li{margin-bottom:8px}
+#upd{position:fixed;left:50%;transform:translateX(-50%);bottom:max(88px,calc(env(safe-area-inset-bottom,0px) + 80px));z-index:21;background:var(--red);color:#fff;border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgb(0 0 0/.3)}
+#upd[hidden]{display:none}
+#upd button{background:#fff;color:#a52a15}
+button:disabled{opacity:.45;cursor:not-allowed}
 .modl .m{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .modl .m b{flex:1;font-weight:600}
 .modl .m span{color:var(--mute);font-size:14px}
 .modl .dot{width:18px;height:18px;border-radius:6px}
 .fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:6;box-shadow:0 6px 20px rgb(0 0 0/.25);min-height:56px;padding:0 22px;font-size:17px}
-dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
+dialog{border:0;border-radius:20px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.35)}
 dialog::backdrop{background:rgb(20 10 5/.5)}
 dialog form{display:grid;gap:14px;padding:22px}
 dialog .f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
@@ -149,9 +182,9 @@ main{padding-bottom:72px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav><div class="wrap"><b>Diário de treinos</b><div class="scroll" id="tabs">
-<a href="#inicio">Início</a><a href="#treinos">Treinos</a><a href="#medidas">Medidas</a><a href="#metas">Metas</a><a href="#watch">Apple Watch</a><a href="#ajustes">Modalidades e dados</a>
-</div></div></nav>
+<nav id="top" aria-label="Seções"><div class="wrap"><b>Diário de treinos</b><div class="scroll" id="tabs">
+<a href="#inicio">Início</a><a href="#treinos">Treinos</a><a href="#evolucao">Evolução</a><a href="#watch">Apple Watch</a><a href="#ajustes">Ajustes</a>
+</div><a href="#ajustes" class="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Ajustes</a></div></nav>
 
 <main id="main">
 <section id="v-inicio">
@@ -211,18 +244,14 @@ main{padding-bottom:72px}
   <div id="lista"></div>
 </div></div></section>
 
-<section id="v-medidas" hidden><div class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Medidas</h2><button class="pri" data-a="new-med">Anotar medidas</button></div>
+<section id="v-evolucao" hidden><div class="band"><div class="wrap">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Evolução</h2><button class="pri" data-a="new-med">Anotar medidas</button></div>
+  <p class="sub" style="margin:10px 0 0">Medidas corporais ao longo do tempo. As metas ficam em Ajustes.</p>
   <div class="row" style="margin:12px 0 8px"><select id="selMed2" aria-label="Medida exibida" style="width:auto"></select><span class="sub" id="medDelta2" style="margin:0"></span></div>
   <svg class="ch tall" data-chart="med2" role="img" aria-label="Evolução da medida selecionada"></svg>
   <div class="scroll" style="margin-top:24px"><table class="stack" id="tMed"></table></div>
 </div></div></section>
 
-<section id="v-metas" hidden><div class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Metas</h2><button class="pri" data-a="new-meta">Nova meta</button></div>
-  <p class="sub" style="margin-top:8px">Metas semanais contam de segunda a domingo. Metas de medida comparam a última anotação com o valor de quando a meta foi criada.</p>
-  <div id="goalList" style="max-width:760px"></div>
-</div></div></section>
 
 <section id="v-watch" hidden><div class="band"><div class="wrap">
   <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Apple Watch</h2><div class="row"><button class="ghost" data-a="imp-watch">Importar CSV</button><button class="pri" data-a="new-watch">Anotar dia</button></div></div>
@@ -290,18 +319,53 @@ main{padding-bottom:72px}
   <p class="sub" id="tWatchMore" style="margin-top:10px"></p>
 </div></div></section>
 
-<section id="v-ajustes" hidden><div class="band"><div class="wrap grid2">
-  <div>
-    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Modalidades</h2><button class="pri" data-a="new-mod">Nova modalidade</button></div>
-    <div class="modl" id="modList"></div>
+<section id="v-ajustes" hidden><div class="band"><div class="wrap">
+  <h2 style="font-size:clamp(32px,5vw,44px)">Ajustes</h2>
+  <div id="bkNote"></div>
+  <div id="secMetas">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Metas</h2><button class="pri" data-a="new-meta">Nova meta</button></div>
+    <p class="sub" style="margin-top:8px">Metas semanais contam de segunda a domingo. Metas de medida comparam a última anotação com o valor de quando a meta foi criada.</p>
+    <div id="goalList" style="max-width:760px"></div>
   </div>
-  <div>
-    <h2>Seus dados</h2>
-    <p class="sub" style="margin-top:0">Tudo fica salvo só neste navegador. Copie um backup de vez em quando — limpar os dados do navegador apaga o histórico.</p>
-    <div class="row"><button class="ghost" data-a="copy-json">Copiar backup</button><span id="copyMsg" class="sub" style="margin:0"></span></div>
-    <label style="margin-top:18px">Restaurar backup (cole o texto copiado)<textarea id="impTxt" rows="4"></textarea></label>
-    <div class="row" style="margin-top:10px"><button class="ghost" data-a="import-json">Restaurar</button><span id="impMsg" class="sub" style="margin:0"></span></div>
-    <div class="row" style="margin-top:28px"><button class="ghost" data-a="wipe" id="wipeBtn">Apagar todos os dados</button></div>
+  <div class="grid2" style="margin-top:48px">
+    <div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Modalidades</h2><button class="pri" data-a="new-mod">Nova modalidade</button></div>
+      <div class="modl" id="modList"></div>
+    </div>
+    <div id="secDados">
+      <h2>Seus dados</h2>
+      <p class="sub" style="margin-top:0">Tudo fica salvo só neste aparelho, neste navegador. Guarde um backup em arquivo de vez em quando: limpar os dados do navegador apaga o histórico.</p>
+      <p class="hint" id="bkStatus"></p>
+      <div class="row" style="margin-top:12px"><button class="pri" data-a="backup">Salvar backup (.json)</button><button class="ghost" data-a="backup-dl">Só baixar o arquivo</button></div>
+      <p class="sub" id="bkMsg" style="margin:8px 0 0"></p>
+      <h3 style="margin-top:26px">Restaurar</h3>
+      <label style="margin-top:8px">Escolha o arquivo de backup (.json)<input type="file" id="impFile" accept="application/json,.json"></label>
+      <p class="sub" id="impMsg" style="margin:8px 0 0"></p>
+      <details style="margin-top:12px"><summary>Backup como texto</summary>
+        <div class="row" style="margin:10px 0"><button type="button" class="ghost sm" data-a="copy-json">Copiar como texto</button><span id="copyMsg" class="sub" style="margin:0"></span></div>
+        <label>Ou cole aqui um backup em texto<textarea id="impTxt" rows="4"></textarea></label>
+        <div class="row" style="margin-top:10px"><button class="ghost sm" data-a="import-json">Restaurar do texto</button></div>
+      </details>
+      <div class="row" style="margin-top:28px"><button class="ghost" data-a="wipe">Apagar todos os dados</button></div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:48px">
+    <div id="secInstalar">
+      <h2>Usar como app</h2>
+      <p class="sub" id="instState" style="margin-top:0"></p>
+      <ol class="steps">
+        <li><b>Antes de instalar, salve um backup aqui</b> e guarde o arquivo (por exemplo, em Arquivos ou no iCloud Drive).</li>
+        <li>No Safari do iPhone, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. No Android ou no computador, use <b>Instalar app</b> no menu do navegador.</li>
+        <li>Abra o app pela Tela de Início, vá em <b>Ajustes → Restaurar</b> e escolha o arquivo.</li>
+      </ol>
+      <p class="hint">No iPhone, o app instalado pode guardar os dados separado do Safari: os registros não passam sozinhos de um para o outro. Depois de instalar, use sempre o app da Tela de Início.</p>
+    </div>
+    <div>
+      <h2>Sobre</h2>
+      <p style="margin-top:0">Versão do app: <b id="appVer"></b></p>
+      <p class="sub">Depois de aberto uma vez, funciona sem internet. Quando sair uma versão nova, aparece um aviso para atualizar; seus dados não mudam.</p>
+      <div class="row"><button class="ghost" data-a="check-upd">Procurar atualização</button><span class="sub" id="updMsg" style="margin:0"></span></div>
+    </div>
   </div>
 </div></div></section>
 </main>
@@ -309,6 +373,14 @@ main{padding-bottom:72px}
 <button class="pri fab" data-a="new-sess">+ Treino</button>
 <dialog id="dlg"><form id="frm" novalidate></form></dialog>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="undoBtn" class="sm">Desfazer</button></div>
+<div id="upd" role="status" hidden><span>Nova versão do app disponível.</span><button class="sm" data-a="apply-upd">Atualizar</button></div>
+<nav class="tabbar" aria-label="Navegação principal">
+  <a href="#inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Início</a>
+  <a href="#treinos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6v12M3.5 9v6M17.5 6v12M20.5 9v6M6.5 12h11"/></svg>Treinos</a>
+  <button class="plus" data-a="new-sess" aria-label="Registrar treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#evolucao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg>Evolução</a>
+  <a href="#watch"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M12 9.5V12l1.8 1.2"/></svg>Watch</a>
+</nav>
 
 <script>
 {
@@ -357,12 +429,12 @@ function seed(){
       ativ=[['Corrida contínua',`${km} km · ${Math.floor(p)}:${pad(Math.round(p%1*60))}/km`]];if(r()<.4)ativ.push(['Educativos de corrida','10 min']);}
     else if(m===yo){dur=50+Math.round(r()*10);esf=4;ativ=[['Vinyasa flow','40 min'],['Respiração e relaxamento','10 min']];}
     else {dur=50;ativ=[['Aquecimento + mobilidade','12 min'],['WOD — 21-15-9 thruster e barra',`${8+Math.floor(r()*3)}:${pad(Math.floor(r()*60))}`],['Clean',`5×3 · ${fn(50+Math.floor(wk/2)*2.5)} kg`]];esf=8+Math.floor(r()*2);}
-    sess.push({id:uid()+i,data:d,mod:m,dur,esf,kcal:Math.round(dur*(5.5+esf*.45)),fc:Math.round(112+esf*5+r()*8),...sessHRSample(dur,esf,r()),ativ:ativ.map(([n,d])=>({n,d})),obs:r()<.15?'Dormi pouco, rendimento abaixo.':''});
+    sess.push({id:uid()+i,ex:true,data:d,mod:m,dur,esf,kcal:Math.round(dur*(5.5+esf*.45)),fc:Math.round(112+esf*5+r()*8),...sessHRSample(dur,esf,r()),ativ:ativ.map(([n,d])=>({n,d})),obs:r()<.15?'Dormi pouco, rendimento abaixo.':''});
   }
   const med=[];
-  for(let k=0;k<6;k++){const d=addD(t,-75+k*14);med.push({id:uid()+k,data:d,peso:+(82.4-k*.62-r()*.3).toFixed(1),gordura:+(22.3-k*.42).toFixed(1),cintura:+(92-k*.9).toFixed(1),peito:+(101+k*.2).toFixed(1),quadril:+(100-k*.4).toFixed(1),braco:+(34.2+k*.14).toFixed(1),coxa:+(57.5+k*.1).toFixed(1)});}
-  const metas=[{id:uid()+'a',tipo:'sessoes',alvo:4,mod:''},{id:uid()+'b',tipo:'minutos',alvo:240,mod:''},{id:uid()+'c',tipo:'sessoes',alvo:2,mod:co},{id:uid()+'d',tipo:'medida',campo:'peso',alvo:77,ini:82.4,criada:addD(t,-75)}];
-  return {mods,sess,med,metas,watch:seedWatch(sess),exemplo:true,ui:{med:'peso',wk:'passos'}};
+  for(let k=0;k<6;k++){const d=addD(t,-75+k*14);med.push({id:uid()+k,ex:true,data:d,peso:+(82.4-k*.62-r()*.3).toFixed(1),gordura:+(22.3-k*.42).toFixed(1),cintura:+(92-k*.9).toFixed(1),peito:+(101+k*.2).toFixed(1),quadril:+(100-k*.4).toFixed(1),braco:+(34.2+k*.14).toFixed(1),coxa:+(57.5+k*.1).toFixed(1)});}
+  const metas=[{id:uid()+'a',ex:true,tipo:'sessoes',alvo:4,mod:''},{id:uid()+'b',ex:true,tipo:'minutos',alvo:240,mod:''},{id:uid()+'c',ex:true,tipo:'sessoes',alvo:2,mod:co},{id:uid()+'d',ex:true,tipo:'medida',campo:'peso',alvo:77,ini:82.4,criada:addD(t,-75)}];
+  return {v:2,mods,sess,med,metas,watch:seedWatch(sess),exemplo:true,ui:{med:'peso',wk:'passos'}};
 }
 function sessHRSample(dur,esf,x){
   const hi=Math.max(0,(esf-5)/5),z5=Math.round(dur*hi*.12),z4=Math.round(dur*(.06+hi*.22)),z3=Math.round(dur*(.18+x*.1)),z2=Math.round(dur*.3),z1=Math.max(0,dur-z2-z3-z4-z5);
@@ -379,7 +451,7 @@ function seedWatch(sess){
   let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647,t=today(),out=[];
   for(let i=44;i>=0;i--){const d=addD(t,-i),ex=sess.filter(x=>x.data===d).reduce((a,x)=>a+(+x.dur||0),0);
     const exe=ex?Math.round(ex*.8+r()*10):Math.round(6+r()*20),passos=Math.round(5200+r()*4800+ex*45);
-    out.push({id:uid()+'w'+i,data:d,mov:Math.round(240+exe*6.5+r()*140),movMeta:500,exe,exeMeta:30,pe:Math.min(16,Math.round(8+r()*6)),peMeta:12,
+    out.push({id:uid()+'w'+i,ex:true,data:d,mov:Math.round(240+exe*6.5+r()*140),movMeta:500,exe,exeMeta:30,pe:Math.min(16,Math.round(8+r()*6)),peMeta:12,
       passos,dist:+(passos*.00074).toFixed(1),fcr:Math.round(63-(44-i)*.09+r()*2.5),vo2:i%5?null:+(40.6+(44-i)*.045+r()*.3).toFixed(1)});}
   addSleep(out);
   addHR(out,sess);
@@ -393,17 +465,45 @@ function addSleep(arr){
     Object.assign(w,{sono:tot,sonoMeta:450,profundo:deep,rem,essencial:tot-deep-rem,acordado:aw,deitar:hm(bed),acordar:hm(wake)});}
 }
 
-let S,storeOk=true;
-try{S=JSON.parse(localStorage.getItem(K))}catch(e){storeOk=false}
-if(!S||!Array.isArray(S.sess))S=seed();
-S.ui=S.ui||{med:'peso'};S.ui.wk=S.ui.wk||'passos';
-if(!Array.isArray(S.watch))S.watch=S.exemplo?seedWatch(S.sess):[];
-if(S.exemplo&&S.watch.length&&!S.watch.some(w=>w.sono!=null))addSleep(S.watch);
-if(S.exemplo&&!S.sess.some(x=>x.z)){let s=3;for(const x of S.sess){s=(s*16807)%2147483647;Object.assign(x,sessHRSample(+x.dur||45,x.esf||6,s/2147483647))}}
-if(S.exemplo&&S.watch.length&&!S.watch.some(w=>w.fcMed!=null))addHR(S.watch.sort((a,b)=>a.data.localeCompare(b.data)),S.sess);
-if(S.exemplo&&S.watch.length&&!S.watch.some(w=>w.kcalRep!=null))addKcal(S.watch);
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S));storeOk=true}catch(e){storeOk=false}};
+const APP_VERSION='2026.12.18-1';
+let S,storeOk=true,lockSave=false,loadNote='';
+/* Migração: aceita dados de qualquer versão anterior sem apagar campos.
+   Dados antigos (sem "v") ganham v:2; se tinham exemplos, que não eram marcados, ficam com exLegacy. */
+function migrate(o){
+  for(const k of['mods','sess','med','metas','watch'])if(!Array.isArray(o[k]))o[k]=[];
+  o.ui={med:'peso',wk:'passos',...(o.ui&&typeof o.ui==='object'?o.ui:{})};
+  if(!o.v){if(o.exemplo&&![...o.sess,...o.med,...o.metas,...o.watch].some(x=>x&&x.ex))o.exLegacy=true;o.v=2}
+  return o;
+}
+{
+  let raw=null;
+  try{raw=localStorage.getItem(K)}catch(e){storeOk=false}
+  if(raw){
+    try{const o=JSON.parse(raw);if(!o||!Array.isArray(o.sess))throw 0;
+      if(!o.v){try{if(!localStorage.getItem(K+'.antes-v2'))localStorage.setItem(K+'.antes-v2',raw)}catch(e){}}
+      S=migrate(o);
+    }catch(e){
+      try{localStorage.setItem(K+'.ilegivel-'+Date.now(),raw);loadNote='Os dados salvos não puderam ser lidos. Guardei uma cópia deles e abri o app com exemplos.'}
+      catch(_){lockSave=true;loadNote='Os dados salvos não puderam ser lidos. Para não sobrescrevê-los, nada novo será salvo. Restaure um backup.'}
+    }
+  }
+}
+if(!S)S=seed();
+const save=()=>{if(lockSave)return;try{localStorage.setItem(K,JSON.stringify(S));storeOk=true}catch(e){storeOk=false}};
 save();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+const isEx=x=>!!(x&&x.ex);
+const legacyEx=()=>!!(S.exLegacy&&S.exemplo);
+const exCount=()=>[...S.sess,...S.med,...S.metas,...S.watch].filter(isEx).length;
+const showEx=()=>legacyEx()||exCount()>0;
+const ownCount=()=>legacyEx()?S.sess.length+S.med.length+S.watch.length:[...S.sess,...S.med,...S.watch].filter(x=>!isEx(x)).length;
+const exTag=x=>isEx(x)?'<span class="exchip">exemplo</span>':'';
+const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const daysSince=iso=>{const t=new Date(iso).getTime();return iso&&!isNaN(t)?Math.max(0,Math.floor((Date.now()-t)/864e5)):null};
+const fiso=iso=>{const d=new Date(iso);return isNaN(d)?'':fdw(ymd(d))};
+function backupWarn(){if(!ownCount())return '';const d=daysSince(S.lastBackup);
+  if(d==null)return 'Você ainda não salvou um backup dos seus registros.';
+  return d>14?`Seu último backup foi há ${d} dias.`:''}
 
 const modOf=id=>S.mods.find(m=>m.id===id)||{nome:'Sem modalidade',cor:'#999'};
 const sortD=a=>a.slice().sort((x,y)=>y.data.localeCompare(x.data));
@@ -438,7 +538,7 @@ function goalInfo(g){
 }
 function goalHTML(g,edit){
   const i=goalInfo(g);
-  return `<div class="goal"><div class="top"><b>${esc(i.titulo)}</b><em>${esc(i.val)}</em></div>
+  return `<div class="goal"><div class="top"><b>${esc(i.titulo)}${exTag(g)}</b><em>${esc(i.val)}</em></div>
   <div class="bar${i.done?' done':''}" role="progressbar" aria-valuenow="${Math.round(i.p*100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(2,i.p*100)}%"></i></div>
   <p>${esc(i.txt)}</p>
   ${i.hist?`<div class="hist">${i.hist.map(h=>`<i class="${h?'y':''}" title="${h?'Batida':'Não batida'}"></i>`).join('')}<span>${i.hist.filter(Boolean).length} de 8 semanas anteriores</span></div>`:''}
@@ -447,7 +547,7 @@ function goalHTML(g,edit){
 function sessHTML(s,acts){
   const m=modOf(s.mod),d=pd(s.data);
   return `<div class="s"><div class="d"><b>${d.getDate()}</b>${DOW[d.getDay()]} · ${MES[d.getMonth()]}</div>
-  <div><div class="row" style="gap:4px 10px"><span class="chip" style="background:${esc(m.cor)}22"><i class="dot" style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span><span class="meta">${fdur(+s.dur)}${s.esf?` · esforço ${esc(s.esf)}/10`:''}${s.kcal?` · ${fn(s.kcal,0)} kcal`:''}${s.fc?` · FC média ${fn(s.fc,0)} bpm`:''}${s.fcMax?` · máx. ${fn(s.fcMax,0)} bpm`:''}</span></div>
+  <div><div class="row" style="gap:4px 10px"><span class="chip" style="background:${esc(m.cor)}22"><i class="dot" style="background:${esc(m.cor)}"></i>${esc(m.nome)}</span>${exTag(s)}<span class="meta">${fdur(+s.dur)}${s.esf?` · esforço ${esc(s.esf)}/10`:''}${s.kcal?` · ${fn(s.kcal,0)} kcal`:''}${s.fc?` · FC média ${fn(s.fc,0)} bpm`:''}${s.fcMax?` · máx. ${fn(s.fcMax,0)} bpm`:''}</span></div>
   ${s.ativ?.length?`<ul>${s.ativ.map(a=>`<li><b>${esc(a.n)}</b>${a.d?`<span>${esc(a.d)}</span>`:''}</li>`).join('')}</ul>`:''}
   ${zoneBar(s.z)}
   ${s.obs?`<p class="obs">${esc(s.obs)}</p>`:''}</div>
@@ -463,7 +563,12 @@ function render(){
   const t=today(),cw=wkStart(t);
   const st=weekStats(cw);
   // note
-  $('exNote').innerHTML=(S.exemplo?`<div class="note"><span>Você está vendo dados de exemplo.</span><button class="sm" data-a="clear-ex" style="background:#fff;color:#a52a15">Começar do zero</button></div>`:'')+(storeOk?'':`<div class="note"><span>Este navegador não está deixando salvar. Seus registros se perdem ao fechar a página.</span></div>`);
+  const notes=[];
+  if(loadNote)notes.push(`<div class="note"><span>${esc(loadNote)}</span></div>`);
+  if(showEx())notes.push(`<div class="note"><span>${legacyEx()?'Você está vendo dados de exemplo.':`Há ${exCount()} registros de exemplo, marcados com “exemplo”.`}</span><button class="sm" data-a="clear-ex">Começar do zero</button></div>`);
+  if(isStandalone()&&!ownCount()&&!S.restoredHere)notes.push(`<div class="note"><span>Primeira vez no app instalado? Restaure o backup que você salvou no navegador.</span><button class="sm" data-a="go-restore">Restaurar backup</button></div>`);
+  const bw=backupWarn();if(bw)notes.push(`<div class="note"><span>${esc(bw)}</span><button class="sm" data-a="backup">Fazer backup</button></div>`);
+  $('exNote').innerHTML=notes.join('')+(storeOk?'':`<div class="note"><span>Este navegador não está deixando salvar. Seus registros se perdem ao fechar a página.</span></div>`);
   $('hTitle').textContent=st.n?`${st.n} ${st.n==1?'treino':'treinos'} nesta semana`:'Nenhum treino nesta semana ainda';
   const last12=S.sess.filter(s=>s.data>=addD(cw,-77));
   const tot=last12.reduce((a,s)=>a+(+s.dur||0),0);
@@ -493,7 +598,7 @@ function render(){
   const mx=Math.max(1,...agg.map(a=>a.v));
   $('modBars').innerHTML=agg.some(a=>a.v)?agg.map(a=>`<div class="m"><span>${esc(a.m.nome)}</span><div class="bar"><i style="width:${a.v/mx*100}%;background:${esc(a.m.cor)}"></i></div><span>${fdur(a.v)} · ${a.n}×</span></div>`).join(''):empty('Sem treinos nos últimos 30 dias.');
   $('recent').innerHTML=S.sess.length?sortD(S.sess).slice(0,4).map(s=>sessHTML(s,1)).join(''):empty('Nenhum treino registrado.','new-sess','Registrar treino');
-  renderList();renderMed();renderMods();renderWatch();
+  renderList();renderMed();renderMods();renderWatch();renderDados();
 }
 function renderList(){
   const fm=$('fMod').value;
@@ -508,7 +613,7 @@ function renderList(){
 }
 function renderMed(){
   const l=sortD(S.med);
-  $('tMed').innerHTML=l.length?`<thead><tr><th>Data</th>${MEAS.map(([,n,u])=>`<th>${n} (${u})</th>`).join('')}<th><span hidden>Ações</span></th></tr></thead><tbody>${l.map(m=>`<tr><td>${fdw(m.data)}</td>${MEAS.map(([k])=>`<td>${m[k]==null||m[k]===''?'':fn(m[k])}</td>`).join('')}<td><button class="ic" data-a="edit-med" data-id="${esc(m.id)}" aria-label="Editar medidas">✎</button><button class="ic" data-a="del-med" data-id="${esc(m.id)}" aria-label="Excluir medidas">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhuma medida anotada ainda.</td></tr></tbody>';
+  $('tMed').innerHTML=l.length?`<thead><tr><th>Data</th>${MEAS.map(([,n,u])=>`<th>${n} (${u})</th>`).join('')}<th><span hidden>Ações</span></th></tr></thead><tbody>${l.map(m=>`<tr><td>${fdw(m.data)}${exTag(m)}</td>${MEAS.map(([k])=>`<td>${m[k]==null||m[k]===''?'':fn(m[k])}</td>`).join('')}<td><button class="ic" data-a="edit-med" data-id="${esc(m.id)}" aria-label="Editar medidas">✎</button><button class="ic" data-a="del-med" data-id="${esc(m.id)}" aria-label="Excluir medidas">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhuma medida anotada ainda.</td></tr></tbody>';
 }
 function renderMods(){
   $('modList').innerHTML=S.mods.length?S.mods.map(m=>{const n=S.sess.filter(s=>s.mod===m.id).length;return `<div class="m"><i class="dot" style="background:${esc(m.cor)}"></i><b>${esc(m.nome)}</b><span>${n} ${n==1?'treino':'treinos'}</span><button class="ic" data-a="edit-mod" data-id="${esc(m.id)}" aria-label="Editar ${esc(m.nome)}">✎</button><button class="ic" data-a="del-mod" data-id="${esc(m.id)}" aria-label="Excluir ${esc(m.nome)}">×</button></div>`}).join(''):empty('Cadastre suas modalidades.','new-mod','Nova modalidade');
@@ -618,7 +723,7 @@ function renderWatch(){
   $('wFigs').innerHTML=$('wFigsHome').innerHTML=wFigsHTML();
   $('selW').innerHTML=WK.map(([k,n,u])=>`<option value="${k}"${S.ui.wk===k?' selected':''}>${n} (${u})</option>`).join('');
   const W=sortD(S.watch),max=120;
-  $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Calorias totais</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}</td>${[['mov',0],['exe',0],['pe',0],['_kt',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_kt'?`<td>${kTot(w)==null?'':fn(kTot(w),0)}</td>`:k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
+  $('tWatch').innerHTML=W.length?`<thead><tr><th>Data</th><th>Movimento (kcal)</th><th>Exercício (min)</th><th>Em pé (h)</th><th>Calorias totais</th><th>Passos</th><th>Distância (km)</th><th>FC repouso</th><th>FC mín–máx</th><th>VFC (ms)</th><th>VO₂ máx.</th><th>Sono</th><th><span hidden>Ações</span></th></tr></thead><tbody>${W.slice(0,max).map(w=>`<tr><td>${fdw(w.data)}${closed3(w)?' ●':''}${exTag(w)}</td>${[['mov',0],['exe',0],['pe',0],['_kt',0],['passos',0],['dist',1],['fcr',0],['_fc',0],['vfc',0],['vo2',1]].map(([k,dg])=>k==='_kt'?`<td>${kTot(w)==null?'':fn(kTot(w),0)}</td>`:k==='_fc'?`<td>${has(w.fcMin)&&has(w.fcMax)?fn(w.fcMin,0)+'–'+fn(w.fcMax,0):''}</td>`:`<td>${has(w[k])?fn(w[k],dg)+(RING.some(r=>r[0]===k)&&has(w[k+'Meta'])?` / ${fn(w[k+'Meta'],0)}`:''):''}</td>`).join('')}<td>${sleepTot(w)==null?'':fhm(sleepTot(w))}</td><td><button class="ic" data-a="edit-watch" data-id="${esc(w.id)}" aria-label="Editar dia">✎</button><button class="ic" data-a="del-watch" data-id="${esc(w.id)}" aria-label="Excluir dia">×</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td>Nenhum dia anotado ainda.</td></tr></tbody>';
   $('tWatchMore').textContent=W.length>max?`Mostrando os ${max} dias mais recentes de ${W.length}.`:W.length?'● = três anéis fechados':'';
   const [k,,un,dg]=WK.find(x=>x[0]===S.ui.wk)||WK[0],pts=S.watch.filter(w=>wval(w,k)!=null).sort((a,b)=>a.data.localeCompare(b.data));
   const dv=pts.length>1?wval(pts[pts.length-1],k)-wval(pts[0],k):0;
@@ -774,7 +879,7 @@ function importCSV(txt){
   const ds=Object.keys(acc);if(!ds.length)return 'Não encontrei datas válidas (use AAAA-MM-DD ou DD/MM/AAAA).';
   const lm=sortD(S.watch)[0]||{movMeta:500,exeMeta:30,peMeta:12,sonoMeta:450};let novos=0;
   for(const d of ds){const o=acc[d];delete o._n;if(o.kcalTot!=null){if(o.kcalRep==null&&o.mov!=null)o.kcalRep=Math.round(o.kcalTot-o.mov);delete o.kcalTot}for(const k of['dist'])if(o[k]!=null)o[k]=+o[k].toFixed(2);for(const k of['fcMed','fcCam','vfc','fcr'])if(o[k]!=null)o[k]=Math.round(o[k]);
-    let w=S.watch.find(x=>x.data===d);if(!w){w={id:uid(),data:d,movMeta:lm.movMeta,exeMeta:lm.exeMeta,peMeta:lm.peMeta,sonoMeta:lm.sonoMeta??450};S.watch.push(w);novos++}
+    let w=S.watch.find(x=>x.data===d);if(w&&isEx(w)){S.watch=S.watch.filter(x=>x!==w);w=null}if(!w){w={id:uid(),data:d,movMeta:lm.movMeta,exeMeta:lm.exeMeta,peMeta:lm.peMeta,sonoMeta:lm.sonoMeta??450};S.watch.push(w);novos++}
     Object.assign(w,o);}
   wSel=[...ds].sort().pop();
   return {n:ds.length,novos};
@@ -786,7 +891,7 @@ const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</
 const foot=`<p class="err" id="fErr"></p><footer><button type="button" class="ghost" data-a="close">Cancelar</button><button class="pri" type="submit">Salvar</button></footer>`;
 const ativRow=(a={})=>`<div class="ativ"><input class="an" list="dlAtiv" placeholder="Exercício" aria-label="Exercício" value="${esc(a.n)}"><input class="ad" placeholder="Séries, carga, distância…" aria-label="Detalhe" value="${esc(a.d)}"><button type="button" class="ic" data-a="rm-ativ" aria-label="Remover atividade">×</button></div>`;
 function open(kind,id){
-  frm.dataset.kind=kind;frm.dataset.id=id||'';let h='';
+  frm.dataset.kind=kind;frm.dataset.id=id||'';let h='',ft='';
   if(kind==='sess'){
     const s=S.sess.find(x=>x.id===id)||{data:today(),mod:S.mods[0]?.id,dur:60,ativ:[{}],obs:'',esf:''};
     const names=[...new Set(S.sess.flatMap(x=>(x.ativ||[]).map(a=>a.n)).filter(Boolean))];
@@ -842,6 +947,21 @@ function open(kind,id){
     <p class="hint">Use um CSV com uma linha por dia — por exemplo, exportado por um app como o Health Auto Export, ou uma planilha sua. A primeira linha deve ter os nomes das colunas; reconheço nomes em português ou inglês: <code>Data, Movimento, Exercício, Em pé, Passos, Distância, FC em repouso, VO2 máx</code> (ou <code>Date, Active Energy, Exercise Time, Stand Hours, Step Count, Distance, Resting Heart Rate, VO2 Max</code>). Para o sono: <code>Sono, REM, Essencial, Profundo, Acordado, Hora de dormir, Hora de acordar</code> (ou <code>Sleep Analysis [Asleep/REM/Core/Deep/Awake]</code>), em horas, h:mm ou minutos (se o cabeçalho disser min). Para as calorias: <code>Calorias em repouso</code> (ou <code>Resting Energy</code>); com <code>Calorias totais</code>, o repouso é calculado. Para o coração: <code>FC em repouso, FC mínima, FC média, FC máxima, FC caminhando, Variabilidade, Recuperação</code> (ou <code>Heart Rate [Min/Avg/Max], Walking Heart Rate Average, Heart Rate Variability, Cardio Recovery</code>). Distância em km. Linhas do mesmo dia são somadas.</p>
     <label>Arquivo CSV<input type="file" id="wFile" accept=".csv,.txt,text/csv"></label>
     <label>…ou cole o conteúdo<textarea id="wTxt" rows="5" placeholder="Data;Movimento;Exercício;Em pé;Passos\n2026-12-16;540;42;12;9120"></textarea></label>`;
+  }else if(kind==='danger'){
+    const L=id==='legacy',c=`${S.sess.length} treinos, ${S.med.length} anotações de medidas, ${S.metas.length} metas e ${S.watch.length} dias do Apple Watch`;
+    h=`<h2 style="margin:0">${L?'Começar do zero':'Apagar todos os dados'}</h2>
+    <p style="margin:0">${L?'Estes dados foram salvos antes de os exemplos serem marcados, então não dá para separar o que é exemplo do que você registrou. Se você já anotou treinos, medidas ou dias do Apple Watch, eles também seriam apagados.':'Isto apaga todos os registros deste aparelho, inclusive modalidades e metas.'}</p>
+    <p class="hint">Agora há ${c}.${L?' As modalidades ficam.':''}</p>
+    <div class="row"><button type="button" class="ghost" data-a="backup">Salvar backup antes</button><span class="sub" id="dBk" style="margin:0"></span></div>
+    <label class="chk"><input type="checkbox" id="dOk"><span>Entendo que ${L?'meus próprios registros, se houver, também serão apagados':'tudo neste aparelho será apagado'}.</span></label>`;
+    ft=`<p class="err" id="fErr"></p><footer><button type="button" class="ghost" data-a="close">Cancelar</button>${L?'<button type="button" class="ghost" data-a="keep-all">Manter tudo</button>':''}<button class="pri" type="submit" id="dGo" disabled>Apagar</button></footer>`;
+  }else if(kind==='restore'){
+    const o=pendingRestore,cnt=x=>`${x.sess.length} treinos, ${x.med.length} medidas, ${x.metas.length} metas e ${x.watch.length} dias do Apple Watch`;
+    h=`<h2 style="margin:0">Restaurar backup</h2>
+    ${id||o.lastBackup?`<p style="margin:0">${id?`Arquivo <b>${esc(id)}</b>`:'Backup'}${o.lastBackup?`, salvo em ${esc(fiso(o.lastBackup))}`:''}.</p>`:''}
+    <p class="hint">No backup: ${cnt(o)}.<br>Neste aparelho agora: ${cnt(S)}.</p>
+    <p style="margin:0">Os dados deste aparelho serão trocados pelos do backup. Dá para desfazer logo em seguida.</p>`;
+    ft=`<p class="err" id="fErr"></p><footer><button type="button" class="ghost" data-a="close">Cancelar</button><button class="pri" type="submit">Restaurar backup</button></footer>`;
   }else if(kind==='mod'){
     const m=S.mods.find(x=>x.id===id)||{nome:'',cor:COLORS[S.mods.length%COLORS.length]};
     h=`<h2 style="margin:0">${id?'Editar modalidade':'Nova modalidade'}</h2>
@@ -849,13 +969,24 @@ function open(kind,id){
     <label>Cor<input type="color" id="oCor" value="${esc(m.cor)}" style="padding:4px;width:80px"></label>
     <div class="sw">${COLORS.map(c=>`<button type="button" data-a="cor" data-c="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
   }
-  frm.innerHTML=h+foot;
+  frm.innerHTML=h+(ft||foot);
+  if(kind==='danger')$('dOk').onchange=()=>{$('dGo').disabled=!$('dOk').checked};
   if(kind==='meta'){const f=()=>{const t=$('gTipo').value;$('gModL').hidden=t==='medida';$('gCampoL').hidden=t!=='medida'};$('gTipo').onchange=f;f()}
   dlg.showModal();
 }
 frm.addEventListener('submit',e=>{
   e.preventDefault();const k=frm.dataset.kind,id=frm.dataset.id,err=m=>{$('fErr').textContent=m};
   const before=snap();
+  if(k==='danger'){
+    if(!$('dOk').checked)return err('Marque a confirmação para continuar.');
+    if(id==='legacy'){S.sess=[];S.med=[];S.metas=[];S.watch=[];S.exemplo=false;S.exLegacy=false}
+    else S={v:2,mods:[],sess:[],med:[],metas:[],watch:[],exemplo:false,ui:S.ui,lastBackup:S.lastBackup};
+    save();dlg.close();render();toast(id==='legacy'?'Registros apagados. As modalidades ficaram.':'Todos os dados apagados',before);return;
+  }
+  if(k==='restore'){
+    if(!pendingRestore)return;S=pendingRestore;pendingRestore=null;S.restoredHere=true;lockSave=false;loadNote='';
+    save();dlg.close();$('impTxt').value='';$('impMsg').textContent='';render();toast('Backup restaurado',before);return;
+  }
   if(k==='sess'){
     const data=$('sData').value,dur=Math.round(+$('sDur').value);
     if(!data)return err('Informe a data.');if(!(dur>0))return err('Informe a duração em minutos.');
@@ -884,7 +1015,8 @@ frm.addEventListener('submit',e=>{
     if(!any)return err('Preencha pelo menos um número do dia.');
     const dup=S.watch.find(x=>x.data===data&&x.id!==id);
     let o={id:id||uid(),data,...f};
-    if(dup){o={...dup};if([...SF,...TF].some(([k])=>k!=='sonoMeta'&&f[k]!=null))for(const[k]of[...SF,...TF])if(k!=='sonoMeta')o[k]=null;for(const k in f)if(f[k]!=null)o[k]=f[k];if(id)S.watch=S.watch.filter(x=>x.id!==id)}
+    if(dup&&isEx(dup)){o={id:dup.id,data,...f};if(id)S.watch=S.watch.filter(x=>x.id!==id)}
+    else if(dup){o={...dup};if([...SF,...TF].some(([k])=>k!=='sonoMeta'&&f[k]!=null))for(const[k]of[...SF,...TF])if(k!=='sonoMeta')o[k]=null;for(const k in f)if(f[k]!=null)o[k]=f[k];if(id)S.watch=S.watch.filter(x=>x.id!==id)}
     const ix=S.watch.findIndex(x=>x.id===o.id);if(ix>=0)S.watch[ix]=o;else S.watch.push(o);
     wSel=data;
   }else if(k==='wimp'){
@@ -904,7 +1036,6 @@ frm.addEventListener('submit',e=>{
 });
 
 /* ---------- actions ---------- */
-let wipeArm=0;
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const a=b.dataset.a,id=b.dataset.id;
@@ -923,10 +1054,18 @@ document.addEventListener('click',e=>{
     case 'rm-ativ':{const r=b.closest('.ativ');if($('ativs').children.length>1)r.remove();else r.querySelectorAll('input').forEach(i=>i.value='');break}
     case 'repeat':{const l=sortD(S.sess).find(s=>s.mod===$('sMod').value);if(!l){$('fErr').textContent='Ainda não há treino desta modalidade para repetir.';break}$('ativs').innerHTML=l.ativ.map(ativRow).join('')||ativRow();$('sDur').value=l.dur;$('fErr').textContent=`Copiado do treino de ${fdw(l.data)}.`;break}
     case 'cor':$('oCor').value=b.dataset.c;break;
-    case 'clear-ex':{const before=snap();S={mods:S.mods.map(m=>({...m})),sess:[],med:[],metas:[],watch:[],exemplo:false,ui:S.ui};save();render();toast('Exemplos removidos. Modalidades mantidas.',before);break}
-    case 'copy-json':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>$('copyMsg').textContent='Backup copiado. Cole num lugar seguro (e-mail, notas).',()=>{$('impTxt').value=JSON.stringify(S);$('impTxt').select();$('copyMsg').textContent='Não consegui copiar sozinho — o texto está selecionado na caixa abaixo.'});break;
-    case 'import-json':{try{const o=JSON.parse($('impTxt').value);if(!Array.isArray(o.sess)||!Array.isArray(o.mods))throw 0;const before=snap();o.med=o.med||[];o.metas=o.metas||[];o.watch=o.watch||[];o.ui=o.ui||{med:'peso'};o.ui.wk=o.ui.wk||'passos';o.exemplo=false;S=o;save();render();$('impTxt').value='';$('impMsg').textContent='';toast('Backup restaurado',before)}catch(_){$('impMsg').textContent='Esse texto não parece um backup deste app.'}break}
-    case 'wipe':if(!wipeArm){wipeArm=1;b.textContent='Toque de novo para confirmar';b.classList.add('pri');setTimeout(()=>{wipeArm=0;b.textContent='Apagar todos os dados';b.classList.remove('pri')},4000)}else{wipeArm=0;const before=snap();S={mods:[],sess:[],med:[],metas:[],watch:[],exemplo:false,ui:{med:'peso',wk:'passos'}};save();render();b.textContent='Apagar todos os dados';b.classList.remove('pri');toast('Todos os dados apagados',before)}break;
+    case 'clear-ex':{if(legacyEx()){open('danger','legacy');break}
+      const before=snap(),n=exCount();for(const k of['sess','med','metas','watch'])S[k]=S[k].filter(x=>!isEx(x));S.exemplo=false;S.exLegacy=false;save();render();
+      toast(`${n} registros de exemplo removidos. Seus registros e as modalidades ficaram.`,before);break}
+    case 'keep-all':S.exemplo=false;S.exLegacy=false;save();dlg.close();render();toast('Tudo mantido. O aviso de exemplo foi escondido.');break;
+    case 'backup':doBackup('share');break;
+    case 'backup-dl':doBackup('dl');break;
+    case 'go-restore':location.hash='ajustes';setTimeout(()=>{$('secDados').scrollIntoView({block:'start'});$('impFile').focus()},60);break;
+    case 'apply-upd':applyUpdate();break;
+    case 'check-upd':checkUpdate();break;
+    case 'copy-json':{const {txt,exp}=backupText();navigator.clipboard.writeText(txt).then(()=>{$('copyMsg').textContent='Backup copiado. Cole num lugar seguro (e-mail, notas).';markBackup(exp)},()=>{$('impTxt').value=txt;$('impTxt').select();$('copyMsg').textContent='Não consegui copiar sozinho. O texto está selecionado na caixa abaixo.'});break}
+    case 'import-json':prepRestore($('impTxt').value,'');break;
+    case 'wipe':open('danger','wipe');break;
   }
 });
 for(const id of['selMed','selMed2'])$(id).addEventListener('change',e=>{S.ui.med=e.target.value;save();render()});
@@ -934,12 +1073,58 @@ $('selW').addEventListener('change',e=>{S.ui.wk=e.target.value;save();renderWatc
 $('fMod').addEventListener('change',renderList);$('fBusca').addEventListener('input',renderList);
 addEventListener('claude:export',e=>e.detail.setRows('#lista',sortD(S.sess).map(s=>({Data:s.data,Modalidade:modOf(s.mod).nome,'Duração (min)':String(s.dur),Esforço:s.esf?String(s.esf):'',Atividades:(s.ativ||[]).map(a=>a.n+(a.d?' — '+a.d:'')).join('; '),Anotações:s.obs||''}))));
 
+/* ---------- backup ---------- */
+function backupText(){const exp=new Date().toISOString();return {exp,txt:JSON.stringify({formato:'diario-de-treinos',versao:2,chave:K,exportado:exp,dados:{...S,lastBackup:exp,restoredHere:undefined}})}}
+function markBackup(exp,msg){S.lastBackup=exp;save();render();if(msg){$('bkMsg').textContent=msg;if($('dBk'))$('dBk').textContent=msg;toast(msg)}}
+async function doBackup(mode){
+  const {txt,exp}=backupText(),name=`diario-de-treinos-backup-${today()}.json`;
+  let file=null;try{file=new File([txt],name,{type:'application/json'})}catch(e){}
+  if(mode!=='dl'&&file&&navigator.canShare){
+    try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup do Diário de treinos'});markBackup(exp,'Backup compartilhado. Guarde o arquivo num lugar seguro.');return}}
+    catch(e){if(e&&e.name==='AbortError')return}
+  }
+  try{const u=URL.createObjectURL(file||new Blob([txt],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000);markBackup(exp,`Backup salvo como ${name}.`)}
+  catch(e){toast('Não consegui salvar o arquivo aqui. Use “Copiar como texto” em Ajustes.')}
+}
+let pendingRestore=null;
+function parseBackup(t){let p;try{p=JSON.parse(String(t||'').trim())}catch(e){return null}
+  const o=p&&p.dados&&typeof p.dados==='object'?p.dados:p;
+  if(!o||!Array.isArray(o.sess)||!Array.isArray(o.mods))return null;
+  const m=migrate(JSON.parse(JSON.stringify(o)));delete m.restoredHere;if(p.exportado)m.lastBackup=p.exportado;return m}
+function prepRestore(t,name){const o=parseBackup(t);if(!o){$('impMsg').textContent='Esse arquivo não parece um backup deste app.';return}$('impMsg').textContent='';pendingRestore=o;open('restore',name)}
+$('impFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>prepRestore(t,f.name),()=>{$('impMsg').textContent='Não consegui ler o arquivo.'});e.target.value=''});
+function renderDados(){
+  const d=daysSince(S.lastBackup);
+  $('bkStatus').textContent=S.lastBackup?`Último backup: ${fiso(S.lastBackup)} (${d===0?'hoje':d===1?'há 1 dia':`há ${d} dias`}).`:'Nenhum backup salvo neste aparelho ainda.';
+  const bw=backupWarn();$('bkNote').innerHTML=bw?`<div class="note"><span>${esc(bw)}</span><button class="sm pri" data-a="backup">Fazer backup</button></div>`:'';
+  $('instState').textContent=isStandalone()?'Você está usando o app instalado. Se ele abriu vazio, restaure seu backup em Seus dados.':'Você está usando o app pelo navegador.';
+  $('appVer').textContent=APP_VERSION;
+}
+
+/* ---------- app offline e atualização ---------- */
+let swReg=null,swWaiting=null,wantReload=false;
+function showUpdate(w){swWaiting=w;$('upd').hidden=false}
+function applyUpdate(){if(!swWaiting){location.reload();return}wantReload=true;swWaiting.postMessage('skipWaiting');setTimeout(()=>{if(wantReload)location.reload()},3000)}
+function checkUpdate(){if(!swReg){$('updMsg').textContent='A atualização automática funciona só no app publicado (endereço https).';return}
+  $('updMsg').textContent='Procurando…';swReg.update().then(()=>{setTimeout(()=>{$('updMsg').textContent=swReg.waiting||swReg.installing?'Versão nova encontrada.':'Você já está na versão mais recente.';if(swReg.waiting)showUpdate(swReg.waiting)},1200)},()=>{$('updMsg').textContent='Sem conexão. Tente de novo mais tarde.'})}
+try{
+  if('serviceWorker' in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol)&&window.top===window){
+    navigator.serviceWorker.register('./sw.js').then(reg=>{
+      swReg=reg;
+      if(reg.waiting&&navigator.serviceWorker.controller)showUpdate(reg.waiting);
+      reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)showUpdate(w)})});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+    }).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wantReload){wantReload=false;location.reload()}});
+  }
+}catch(e){}
+
 /* ---------- routing ---------- */
-const VIEWS=['inicio','treinos','medidas','metas','watch','ajustes'];
-function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';
+const VIEWS=['inicio','treinos','evolucao','watch','ajustes'],ALIAS={medidas:'evolucao',metas:'ajustes'};
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:ALIAS[h]||'inicio';
   VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
-  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
-  draw();}
+  document.querySelectorAll('#tabs a,#top .gear,.tabbar a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  draw();if(h==='metas')setTimeout(()=>$('secMetas').scrollIntoView({block:'start'}),0)}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 route();render();
 }
