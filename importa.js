@@ -5,7 +5,9 @@
  *   ativas;2026-12-18;540         repouso;2026-12-18;1700      fcr;2026-12-18;58
  *   treino;2026-12-18 07:30;Treino de força tradicional;55;420;;128;165
  *          (início; tipo; duração em min; kcal; distância em km; FC média; FC máxima)
- * Vírgula ou ponto decimal, campos vazios e unidades (kg, kcal, bpm) são aceitos. Linhas desconhecidas
+ * Vírgula ou ponto decimal, campos vazios e unidades (kg, kcal, bpm) são aceitos. Nas calorias a vírgula é sempre
+ * decimal; "1.702" (ambíguo) é decidido pelo texto inteiro e avisado na prévia. Amostras do mesmo dia são somadas
+ * com as casas decimais e arredondadas só no fim. Linhas desconhecidas
  * são ignoradas e contadas. Linhas repetidas idênticas entram uma vez só.
  *
  * Regras ao gravar (aplicar):
@@ -51,6 +53,46 @@
     }
     const n = parseFloat(s); return isFinite(n) ? n : null;
   }
+  /* Calorias (ativas, repouso, total e kcal de treino): a vírgula é sempre decimal ("8,512" = 8,512) e o que começa com
+   * "0," ou "0." também ("0,512"). "1.702,345" = 1702,345. Ponto seguido de 3 dígitos ("1.702") é ambíguo: quem decide
+   * é a pista tirada do texto inteiro (ponto = 'mil' ou 'dec'). Devolve { v, amb }. */
+  const KCAL = ['mov', 'kcalRep', 'kcalTot', 'kcal'];
+  function kcalNum(x, ponto) {
+    let s = String(x ?? '').replace(/\u2212/g, '-').replace(/[\s\u00a0\u202f]/g, '');
+    const m = /-?\d[\d.,]*/.exec(s); if (!m) return null;
+    s = m[0].replace(/[.,]$/, '');
+    const c = s.includes(','), d = s.includes('.'); let amb = false;
+    if (c && d) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+    else if (/^-?0[.,]\d/.test(s)) s = s.replace(',', '.');
+    else if (c) { const p = s.split(','); s = p.length > 2 ? p.join('') : p.join('.'); }
+    else if (d) {
+      const p = s.split('.');
+      if (p.length > 2) s = p.join('');
+      else if (/^-?[1-9]\d{0,2}$/.test(p[0]) && /^\d{3}$/.test(p[1])) { amb = true; s = ponto === 'dec' ? p.join('.') : p.join(''); }
+      else s = p.join('.');
+    }
+    const n = parseFloat(s); return isFinite(n) ? { v: n, amb } : null;
+  }
+  // Como o texto escreve decimais, pelos números que não são passos: vírgula decimal ("82,4") → ponto é milhar;
+  // ponto decimal ("540.5", "0.512") → ponto é decimal. Sem pista, ou com as duas, vale o padrão brasileiro (milhar).
+  function pistaPonto(vals) {
+    let virg = null, pto = null;
+    for (const raw of vals) {
+      const m = /\d[\d.,]*\d|\d/.exec(String(raw ?? '').replace(/[\s\u00a0\u202f]/g, '')); if (!m) continue;
+      const t = m[0], c = t.lastIndexOf(','), d = t.lastIndexOf('.');
+      if (c >= 0 && d >= 0) { if (c > d) virg = virg || t; else pto = pto || t; }
+      else if (c >= 0) { if (t.split(',').length === 2) virg = virg || t; }
+      else if (d >= 0) { const p = t.split('.'); if (p.length === 2 && (!/^\d{3}$/.test(p[1]) || p[0] === '0')) pto = pto || t; }
+    }
+    if (virg && !pto) return { ponto: 'mil', motivo: 'virgula', ex: virg };
+    if (pto && !virg) return { ponto: 'dec', motivo: 'ponto', ex: pto };
+    return { ponto: 'mil', motivo: virg ? 'misto' : 'padrao', ex: null };
+  }
+  const anotaAmb = (R, pista, raw, v) => {
+    const A = R.ambiguos = R.ambiguos || { n: 0, ex: [], ponto: pista.ponto, motivo: pista.motivo, pista: pista.ex };
+    A.n++; if (A.ex.length < 3) A.ex.push({ texto: String(raw).trim(), v });
+  };
+
   const MESES = { jan: 1, fev: 2, feb: 2, mar: 3, abr: 4, apr: 4, mai: 5, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, set: 9, sep: 9, out: 10, oct: 10, nov: 11, dez: 12, dec: 12 };
   // Aceita 2026-12-18[T07:30], 18/12/2026 07:30, "18 de dez. de 2026 às 07:30", "Dec 18, 2026 at 7:30 AM".
   function dataHora(x) {
@@ -158,11 +200,18 @@
   function lerLinhas(txt) {
     const R = vazio(); R.fonte = 'atalho';
     const vistos = new Set(), horaPeso = {};
-    String(txt || '').replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n').forEach((raw, i) => {
-      const l = raw.trim(); if (!l || /^(#|\/\/)/.test(l)) return;
+    const linhas = String(txt || '').replace(/^\uFEFF/, '').replace(/\r/g, '').split('\n').map(raw => {
+      const l = raw.trim(); if (!l || /^(#|\/\/)/.test(l)) return null;
       const sep = l.includes('\t') ? '\t' : l.includes(';') ? ';' : l.includes('|') ? '|' : null;
       const f = sep ? l.split(sep).map(x => x.trim()) : [l];
-      const k = (CHAVES.find(c => c[1].test(norm(f[0]))) || [])[0];
+      return { l, f, k: (CHAVES.find(c => c[1].test(norm(f[0]))) || [])[0] };
+    });
+    // pista de decimais tirada de todas as linhas reconhecidas (menos passos)
+    const pista = pistaPonto(linhas.flatMap(x => !x || !x.k || x.k === 'passos' ? [] : x.k === 'treino' ? x.f.slice(3, 8) : [x.f[2]]));
+    const lerKcal = (raw, campo) => { const r = kcalNum(raw, pista.ponto); if (!r) return null; if (r.amb && ok(campo, r.v)) anotaAmb(R, pista, raw, r.v); return r.v; };
+    linhas.forEach((x, i) => {
+      if (!x) return;
+      const { l, f, k } = x;
       const ign = motivo => R.ignoradas.push({ n: i + 1, texto: l.slice(0, 80), motivo });
       if (!k) return ign('não reconhecida');
       if (vistos.has(l)) { R.repetidas++; return; }
@@ -174,26 +223,28 @@
         if (!ok('dur', dur)) return ign(blank(f[3]) ? 'treino sem duração' : 'duração fora do normal');
         const t = { data: dh.data, hora: dh.hora, tipo: tp, texto: String(f[2] || '').trim() || tp.nome, dur: Math.round(dur) };
         [['kcal', 4], ['dist', 5], ['fc', 6], ['fcMax', 7]].forEach(([c, j]) => {
-          let v = num(f[j], LIM[c][1]);
+          let v = c === 'kcal' ? lerKcal(f[j], c) : num(f[j], LIM[c][1]);
           if (c === 'dist' && v != null) { const s = sem(f[j]); if (/\d\s*mi\b|milhas?|miles?/.test(s)) v *= 1.609344; else if (/\d\s*m$/.test(s)) v /= 1000; }
           if (ok(c, v)) t[c] = arred(c, v);
         });
         R.treinos.push(t); R.linhas++; return;
       }
-      let v = num(f[2], LIM[k][1]);
+      let v = KCAL.includes(k) ? lerKcal(f[2], k) : num(f[2], LIM[k][1]);
       if (v == null) return ign('sem valor');
       if (k === 'gordura' && v > 0 && v <= 1) v *= 100;      // o Saúde às vezes dá 0,221
       if (!ok(k, v)) return ign('valor fora do normal');
-      v = arred(k, v); R.linhas++;
+      R.linhas++;
       if (k === 'peso' || k === 'gordura') {
+        v = arred(k, v);
         const P = R.pesos[dh.data] = R.pesos[dh.data] || {}, hk = dh.data + k, hv = dh.hora || '';
         if (horaPeso[hk] == null || hv >= horaPeso[hk]) { P[k] = v; horaPeso[hk] = hv; } // fica a última pesagem do dia
         return;
       }
       const D = R.dias[dh.data] = R.dias[dh.data] || {};
-      if (SOMA_DIA.includes(k) && D[k] != null) { D[k] = arred(k, D[k] + v); R.somadas[k] = (R.somadas[k] || 0) + 1; }
+      if (SOMA_DIA.includes(k) && D[k] != null) { D[k] += v; R.somadas[k] = (R.somadas[k] || 0) + 1; }  // soma com as casas decimais
       else D[k] = v;
     });
+    for (const D of Object.values(R.dias)) for (const k of Object.keys(D)) D[k] = arred(k, D[k]);       // arredonda só no fim
     return R;
   }
 
@@ -228,8 +279,11 @@
     const unit = h => /\(\s*(s|sec|seconds|segundos)\s*\)/i.test(h) ? 's' : /\bmin/i.test(h) ? 'min' : /(\(|\b)(h|hr|hrs|hours|horas)(\)|\b)/i.test(h) ? 'h' : '';
     const units = hdr.map(unit);
     const colsW = hdr.map(h => (MAPW.find(([, re]) => re.test(nh(h))) || [])[0] || null);
+    const dados = lines.slice(1).map(split);
+    const pistaDe = (cols, fora) => pistaPonto(dados.flatMap(v => v.filter((_, j) => cols[j] && !fora.includes(cols[j]))));
     if (colsW.includes('tipo') && colsW.includes('ini')) {   // CSV de treinos (Health Auto Export e parecidos)
       R.cab = true;
+      const pista = pistaDe(colsW, ['tipo', 'ini', 'fim', 'dur']);
       lines.slice(1).forEach((l, i) => {
         const v = split(l), get = c => { const j = colsW.indexOf(c); return j < 0 ? '' : v[j] ?? ''; };
         const ign = motivo => R.ignoradas.push({ n: i + 2, texto: l.slice(0, 80), motivo });
@@ -238,8 +292,8 @@
         if (dur == null) { const fim = dataHora(get('fim')); if (fim && fim.hora && ini.hora) { const a = new Date(`${ini.data}T${ini.hora}`), b = new Date(`${fim.data}T${fim.hora}`); dur = (b - a) / 60000; } }
         if (!ok('dur', dur)) return ign('treino sem duração');
         const tp = tipo(get('tipo')), t = { data: ini.data, hora: ini.hora, tipo: tp, texto: String(get('tipo')).trim() || tp.nome, dur: Math.round(dur) };
-        const kc = num(get('kcal'), LIM.kcal[1]); // energia total não é a ativa: sem a ativa, fica vazia
-        if (ok('kcal', kc)) t.kcal = Math.round(kc);
+        const kr = kcalNum(get('kcal'), pista.ponto), kc = kr && kr.v; // energia total não é a ativa: sem a ativa, fica vazia
+        if (ok('kcal', kc)) { t.kcal = Math.round(kc); if (kr.amb) anotaAmb(R, pista, get('kcal'), kc); }
         const dh = hdr[colsW.indexOf('dist')] || ''; let ds = num(get('dist'), LIM.dist[1]);
         if (ds != null) { if (/\bmi\b|mile/i.test(dh)) ds *= 1.609344; else if (/\(\s*m\s*\)/i.test(dh)) ds /= 1000; if (ok('dist', ds)) t.dist = arred('dist', ds); }
         for (const c of ['fc', 'fcMax']) { const n = num(get(c), LIM[c][1]); if (ok(c, n)) t[c] = Math.round(n); }
@@ -251,7 +305,7 @@
     if (!cols.includes('data')) { R.erro = 'Não encontrei a coluna de data na primeira linha do CSV.'; return R; }
     R.cab = true;
     if (!cols.some(c => c && c !== 'data')) { R.erro = 'Não reconheci nenhuma coluna de dados no CSV (Movimento, Passos, Peso…).'; return R; }
-    const acc = {}, n = {};
+    const acc = {}, n = {}, pista = pistaDe(cols, ['data', 'passos', 'deitar', 'acordar']);
     lines.slice(1).forEach((l, i) => {
       const v = split(l), dh = dataHora(v[cols.indexOf('data')] || '');
       if (!dh) { R.ignoradas.push({ n: i + 2, texto: l.slice(0, 80), motivo: 'data não reconhecida' }); return; }
@@ -260,7 +314,9 @@
         if (!c || c === 'data') return;
         if (c === 'deitar' || c === 'acordar') { const tm = hhmm(v[j]); if (tm) o[c] = tm; return; }
         if (c === 'peso' || c === 'gordura') { let x = num(v[j], LIM[c][1]); if (c === 'gordura' && x > 0 && x <= 1) x *= 100; if (ok(c, x)) (P[d] = P[d] || {})[c] = arred(c, x); return; }
-        const x = SONO.includes(c) ? durSono(v[j], units[j] || (String(v[j]).includes(':') ? '' : 'h')) : num(v[j] ?? '', LIM[c] ? LIM[c][1] : null);
+        let x;
+        if (KCAL.includes(c)) { const r = kcalNum(v[j], pista.ponto); x = r && r.v; if (r && r.amb) anotaAmb(R, pista, v[j], r.v); }
+        else x = SONO.includes(c) ? durSono(v[j], units[j] || (String(v[j]).includes(':') ? '' : 'h')) : num(v[j] ?? '', LIM[c] ? LIM[c][1] : null);
         if (x == null) return;
         if (o[c] != null && c === 'fcMin') o[c] = Math.min(o[c], x);
         else if (o[c] != null && c === 'fcMax') o[c] = Math.max(o[c], x);
@@ -413,5 +469,5 @@
     return rel;
   }
 
-  return { ler, lerLinhas, lerCSV, aplicar, num, dataHora, minutos, tipo, sugerir, TIPOS, awId };
+  return { ler, lerLinhas, lerCSV, aplicar, num, kcalNum, pistaPonto, dataHora, minutos, tipo, sugerir, TIPOS, awId };
 });

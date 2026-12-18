@@ -25,6 +25,8 @@ treino;2026-12-18 07:30;Treino de força tradicional;55;420;;128;165
 - **Linha de treino**, nesta ordem: início, tipo, duração (min), kcal ativas, distância (km), FC média e FC máxima. Campo vazio fica vazio, como a distância acima (`;;`).
 - **Data:** pode ser `2026-12-18`, `18/12/2026` ou `18 de dez. de 2026`, com ou sem a hora. Você **não precisa formatar a data** no atalho.
 - **Números e unidades:** vírgula ou ponto decimal, e unidades como “kg”, “kcal” e “bpm” no fim. A gordura pode vir como `22,1` ou `0,221`.
+- **Calorias:** a vírgula é sempre decimal (`8,512` = 8,5 kcal) e o que começa com `0,` ou `0.` também. O caso ambíguo é o ponto seguido de 3 dígitos, como `1.702`, que pode ser 1.702 kcal ou 1,7 kcal. Nele, o app decide pelo resto do texto (se outras linhas usam vírgula decimal, o ponto é de milhar) e avisa na prévia. Para não haver dúvida, **arredonde as calorias no atalho** (bloco 2, passo 12).
+- **Somas:** linhas do mesmo dia são somadas com as casas decimais, e o app arredonda só no fim.
 - **Linhas desconhecidas** não quebram nada: são ignoradas e aparecem contadas na prévia.
 
 O que acontece ao importar:
@@ -69,10 +71,12 @@ O atalho tem três blocos iguais, um por tipo de dado. No fim, ele junta as linh
 
 ### Bloco 2: kcal ativas
 
-12. Abaixo de **Fim da Repetição**, repita os passos 4 a 11 com duas mudanças:
+12. Abaixo de **Fim da Repetição**, repita os passos 4 a 11 com estas mudanças:
     - No tipo de dado, escolha **Energia Ativa** (Active Energy).
-    - No Texto, escreva `ativas;` no lugar de `passos;`.
+    - **Arredonde antes do Texto:** dentro do Repetir, antes da ação Texto, adicione **Arredondar Número** (Round Number). Na entrada, ponha **Repetir Item** e toque nela para escolher **Valor**; em arredondar para, escolha **Unidades** (Ones Place). As calorias de cada dia ficam inteiras, como `540`, e não sobra nenhum `1.702` ambíguo.
+    - No Texto, escreva `ativas;`, depois **Repetir Item** → **Data de Início**, `;` e, no lugar de **Valor**, a variável **Número Arredondado** (Rounded Number).
     - Use a mesma variável **Linhas**.
+    - Arredonde só com **Agrupar por: Dia** ligado: assim cada linha já é o total do dia. Sem agrupar, cada amostra pequena seria arredondada antes da soma e o total ficaria errado; nesse caso, não arredonde e deixe o app somar com as casas decimais.
 
 ### Bloco 3: peso
 
@@ -111,7 +115,7 @@ Acrescente blocos iguais aos da Parte 1, antes do **Combinar Texto**:
 
 | Tipo no app Saúde | Começo do Texto | Agrupar por Dia? |
 |---|---|---|
-| Energia em Repouso (Resting Energy) | `repouso;` | Sim |
+| Energia em Repouso (Resting Energy) | `repouso;` | Sim, e arredonde como no bloco 2 |
 | Frequência Cardíaca em Repouso (Resting Heart Rate) | `fcr;` | Não (o app fica com a última do dia) |
 | Percentual de Gordura Corporal (Body Fat Percentage) | `gordura;` | Não |
 
@@ -132,6 +136,7 @@ treino;[início];[tipo];[duração em min];[kcal ativas];[distância em km];[FC 
    - Busque os treinos dos últimos 7 dias.
    - Use **Repetir com Cada** e, dentro dele, um **Texto** com `treino;` seguido de início, tipo, duração, kcal, distância, FC média e FC máxima, separados por `;`.
    - Use a mesma variável **Linhas**.
+   - **Calorias do treino:** arredonde com **Arredondar Número** antes do Texto, como no bloco 2.
    - **Duração:** se a ação der segundos, escreva ` s` depois do número (o app entende `3300 s`) ou divida por 60 com **Calcular** (Calculate). Um número acima de 600 sem unidade é lido como segundos.
 3. **Registrar à mão** no Diário, completando kcal e FC com os números do app Fitness.
 
@@ -167,6 +172,7 @@ Para evitar a soma dupla:
 | Sem filtro de data, busca os últimos 7 dias | Citado por terceiros; não confirmado pela Apple |
 | “Nenhuma Amostra Encontrada” interrompe o atalho | Relatado por terceiros; não sei contornar |
 | Texto, Adicionar à Variável, Combinar Texto, Copiar para a Área de Transferência, Mostrar Notificação | Nomes em português **não confirmados** em fonte oficial (Copiar para a Área de Transferência aparece só num blog) |
+| Arredondar Número, opção Unidades e variável Número Arredondado | Nomes em português **não confirmados**; em inglês: Round Number, Ones Place, Rounded Number |
 | Mostrar Mais, Agrupar por: Dia, Preencher Ausentes, Limite, filtro Fonte | Nomes em português **não confirmados**; em inglês: Show More, Group By: Day, Fill Missing, Limit, Source |
 | Propriedades Data de Início e Valor da amostra | Nomes em português **não confirmados** (em inglês: Start Date, Value) |
 | Agrupar por Dia soma iPhone + Watch | Relatado num guia de terceiros; não confirmado pela Apple |

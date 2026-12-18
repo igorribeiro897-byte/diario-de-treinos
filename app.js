@@ -94,7 +94,7 @@ function addSleep(arr){
     Object.assign(w,{sono:tot,sonoMeta:450,profundo:deep,rem,essencial:tot-deep-rem,acordado:aw,deitar:hm(bed),acordar:hm(wake)});}
 }
 
-const APP_VERSION='2026.12.19-2';
+const APP_VERSION='2026.12.19-3';
 let S,storeOk=true,lockSave=false,loadNote='';
 /* Migração: aceita dados de qualquer versão anterior sem apagar campos.
    Dados antigos (sem "v") ganham v:2; se tinham exemplos, que não eram marcados, ficam com exLegacy. */
@@ -613,7 +613,7 @@ async function colarWatch(){
 const AJUDA=`<h2 style="margin:0" tabindex="-1" autofocus>Atalho do iPhone para o Apple Watch</h2>
 <div class="help">
 <p>O atalho lê os <b>últimos 7 dias</b> do app Saúde e copia um texto. Depois, aqui, você toca em <b>Colar do Watch</b>, confere a prévia e salva. Comece pela versão mínima (peso, passos e kcal ativas); os treinos ficam para depois.</p>
-<p class="hnote">Confirmei em português os nomes <b>Buscar Amostras de Saúde</b>, <b>Repetir com Cada</b> e <b>Repetir Item</b>. Os outros nomes podem variar um pouco: entre parênteses está o nome em inglês, que também funciona na busca de ações.</p>
+<p class="hnote">Confirmei em português os nomes <b>Buscar Amostras de Saúde</b>, <b>Repetir com Cada</b> e <b>Repetir Item</b>. Os outros nomes (inclusive <b>Arredondar Número</b>) podem variar um pouco: entre parênteses está o nome em inglês, que também funciona na busca de ações.</p>
 <h3>1. Versão mínima</h3>
 <ol>
 <li>Abra o app <b>Atalhos</b>, toque em <b>+</b> e dê o nome <b>Diário: Watch</b>.</li>
@@ -622,20 +622,21 @@ const AJUDA=`<h2 style="margin:0" tabindex="-1" autofocus>Atalho do iPhone para 
 <li>Toque em <b>Mostrar Mais</b> (Show More) e escolha <b>Agrupar por: Dia</b> (Group By: Day). Deixe <b>Preencher Ausentes</b> (Fill Missing) e <b>Limite</b> (Limit) desligados. Se houver o filtro <b>Fonte</b> (Source), escolha o seu Apple Watch.</li>
 <li>Adicione <b>Repetir com Cada</b>. Dentro dele, adicione <b>Texto</b> e monte <code>passos;</code> + <b>Repetir Item</b> → <b>Data de Início</b> + <code>;</code> + <b>Repetir Item</b> → <b>Valor</b> (Value). Para escolher a propriedade, toque na variável depois de inserir.</li>
 <li>Ainda dentro do Repetir, adicione <b>Adicionar à Variável</b> (Add to Variable) com o Texto, numa variável chamada <b>Linhas</b>.</li>
-<li>Abaixo do <b>Fim da Repetição</b>, repita os passos 2 a 6 com <b>Energia Ativa</b> (Active Energy) e o texto <code>ativas;</code>.</li>
+<li>Abaixo do <b>Fim da Repetição</b>, repita os passos 2 a 6 com <b>Energia Ativa</b> (Active Energy) e o texto <code>ativas;</code>. <b>Arredonde antes do Texto:</b> dentro do Repetir, adicione <b>Arredondar Número</b> (Round Number) com <b>Repetir Item</b> → <b>Valor</b>, para <b>Unidades</b> (Ones Place), e use <b>Número Arredondado</b> (Rounded Number) no Texto, no lugar de Valor. Arredonde só com Agrupar por Dia ligado; sem agrupar, deixe as casas decimais e o app soma e arredonda no fim.</li>
 <li>Repita mais uma vez com <b>Peso</b> e o texto <code>peso;</code>, <b>sem agrupar por dia</b>: o app fica com a última pesagem do dia.</li>
 <li>No fim, adicione <b>Combinar Texto</b> (Combine Text) com <b>Linhas</b> e separador <b>Nova Linha</b>. Depois, <b>Copiar para a Área de Transferência</b> (Copy to Clipboard).</li>
 <li>Rode o atalho e permita o acesso ao Saúde. Se negou sem querer: app Saúde → sua foto → <b>Apps</b> → <b>Atalhos</b>.</li>
 <li>Abra este app e toque em <b>Colar do Watch</b>. Se aparecer o balão <b>Colar</b>, toque nele. Confira a prévia e toque em <b>Salvar</b>.</li>
 </ol>
 <p>Não precisa formatar a data: o app entende 2026-12-18, 18/12/2026 e “18 de dez. de 2026”. Vírgula ou ponto decimal, tanto faz.</p>
+<p>Por que arredondar as calorias: nelas a vírgula é sempre decimal, mas “1.702” pode ser 1.702 kcal ou 1,7 kcal. O app decide pelo resto do texto e avisa na prévia; com as calorias arredondadas, a dúvida não aparece.</p>
 <p class="hnote">Fontes dizem que, se não houver nenhuma pesagem nos 7 dias, a busca mostra “Nenhuma Amostra Encontrada” e o atalho para antes de copiar. Não confirmei como contornar. Se acontecer, tire o bloco do peso ou faça um atalho só para ele.</p>
 <h3>2. Mais dados do dia (opcional)</h3>
-<p>Blocos iguais, antes do Combinar Texto: <b>Energia em Repouso</b> → <code>repouso;</code> (agrupar por dia); <b>Frequência Cardíaca em Repouso</b> → <code>fcr;</code> e <b>Percentual de Gordura Corporal</b> → <code>gordura;</code> (sem agrupar).</p>
+<p>Blocos iguais, antes do Combinar Texto: <b>Energia em Repouso</b> → <code>repouso;</code> (agrupar por dia e arredondar, como as kcal ativas); <b>Frequência Cardíaca em Repouso</b> → <code>fcr;</code> e <b>Percentual de Gordura Corporal</b> → <code>gordura;</code> (sem agrupar).</p>
 <h3>3. Treinos</h3>
 <p>Uma linha por treino: <code>treino;início;tipo;duração em min;kcal;km;FC média;FC máxima</code>.</p>
 <p class="hnote">Não consegui confirmar uma ação nativa do Atalhos que liste os treinos na versão atual do iOS (as fontes divergem).</p>
-<p>Opções: exportar o CSV de treinos do app <b>Health Auto Export</b> e escolher o arquivo aqui; usar uma ação de treinos de apps como <b>Actions</b> ou <b>Toolbox Pro</b>, com o mesmo formato (não testei); ou registrar à mão. Duração em segundos? Escreva “s” depois do número.</p>
+<p>Opções: exportar o CSV de treinos do app <b>Health Auto Export</b> e escolher o arquivo aqui; usar uma ação de treinos de apps como <b>Actions</b> ou <b>Toolbox Pro</b>, com o mesmo formato (não testei); ou registrar à mão. Arredonde também as kcal do treino. Duração em segundos? Escreva “s” depois do número.</p>
 <p>Na primeira vez que um tipo aparece, a prévia pergunta qual modalidade ele é (força tradicional e funcional → Musculação; Cross training e HIIT → CrossFit). A escolha fica guardada e sincroniza. Dá para mudar em Ajustes.</p>
 <h3>Soma dupla do iPhone e do Watch</h3>
 <p>Os dois contam passos e kcal ativas ao mesmo tempo. O app Saúde mostra o total sem duplicar, mas, segundo um guia que encontrei (não confirmado pela Apple), <b>Agrupar por Dia</b> soma todas as fontes. Para evitar:</p>
@@ -687,6 +688,9 @@ function renderPrev(){
     else if(a.tipo==='dobro')av.push(`${fd(a.data)}: ${a.vals.passos>40000?fn(a.vals.passos,0)+' passos':''}${a.vals.passos>40000&&a.vals.mov>3000?' e ':''}${a.vals.mov>3000?fn(a.vals.mov,0)+' kcal ativas':''} parece alto. Pode ser a soma do iPhone com o Watch; compare com o app Saúde (veja a ajuda).`);
     else if(a.tipo==='somadas')av.push(`Havia mais de uma linha do mesmo dia para ${a.campos.map(c=>ICAMPO[c]).join(' e ')}, e elas foram somadas. Se o atalho não agrupa por dia, ou junta iPhone e Watch, o total pode dobrar.`);
   }
+  if(R.ambiguos){const A=R.ambiguos,dec=A.ponto==='dec',lidos=A.ex.map(x=>`“${x.texto}” → ${fn(x.v,3)} kcal`).join('; ');
+    const porque=A.motivo==='virgula'?`porque outras linhas usam vírgula decimal (ex.: ${A.pista})`:A.motivo==='ponto'?`porque outras linhas usam ponto decimal (ex.: ${A.pista})`:A.motivo==='misto'?'porque o texto mistura vírgula e ponto decimais; usei o padrão brasileiro':'porque não há outra pista no texto; usei o padrão brasileiro';
+    av.push(`${A.n==1?'Um valor de calorias é ambíguo':`${A.n} valores de calorias são ambíguos`} (ponto seguido de 3 dígitos). Li o ponto como ${dec?'decimal':'separador de milhar'}, ${porque}: ${lidos}${A.n>A.ex.length?'…':''}. Se estiver errado, cancele e arredonde as calorias no atalho (veja a ajuda).`)}
   if(R.repetidas)av.push(`${plural(R.repetidas,'linha repetida entrou','linhas repetidas entraram')} uma vez só.`);
   if(av.length)h+=`<div class="ipav" role="note"><b>Avisos</b><ul>${av.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   if(R.ignoradas.length)h+=`<details class="more"><summary>${plural(R.ignoradas.length,'linha ignorada','linhas ignoradas')}</summary><ul class="ipign">${R.ignoradas.slice(0,30).map(x=>`<li>${x.n?`Linha ${x.n}: `:''}<code>${esc(x.texto)}</code> — ${esc(x.motivo)}</li>`).join('')}</ul></details>`;

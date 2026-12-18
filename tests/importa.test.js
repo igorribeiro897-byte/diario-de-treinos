@@ -197,3 +197,41 @@ test('dados.js: treino juntado em outro aparelho substitui o avulso; importaçõ
   assert.equal(Dados.juntarImportados('watch', d1, d2, {}), undefined); // dois digitados diferentes: conflito normal
   assert.equal(Dados.juntarImportados('metas', l, r, {}), undefined);
 });
+
+test('calorias: vírgula é sempre decimal, "0," e "0." também; soma com decimais e arredonda só no fim', () => {
+  assert.deepEqual(I.kcalNum('0,512', 'mil'), { v: 0.512, amb: false });
+  assert.deepEqual(I.kcalNum('0.512', 'mil'), { v: 0.512, amb: false });
+  assert.deepEqual(I.kcalNum('8,512', 'mil'), { v: 8.512, amb: false });
+  assert.deepEqual(I.kcalNum('1.702,345', 'dec'), { v: 1702.345, amb: false });
+  assert.deepEqual(I.kcalNum('1,702.345', 'mil'), { v: 1702.345, amb: false });
+  assert.deepEqual(I.kcalNum('540,5 kcal', 'mil'), { v: 540.5, amb: false });
+  const R = I.ler('ativas;18/12/2026;0,512\nativas;18/12/2026;8,512\nativas;18/12/2026;540,25\nrepouso;18/12/2026;1.702,345\npassos;18/12/2026;9.120\npassos;17/12/2026;9,120', HOJE);
+  assert.deepEqual(R.dias['2026-12-18'], { mov: 549, kcalRep: 1702, passos: 9120 }); // 549,274: arredondar cada linha daria 550
+  assert.equal(R.dias['2026-12-17'].passos, 9120);  // passos continuam com milhar
+  assert.equal(R.ambiguos, undefined);
+  assert.equal(I.ler('ativas;18/12/2026;0,512', HOJE).dias['2026-12-18'].mov, 1);
+  const T = I.ler('treino;2026-12-16 07:30;Corrida;30;8,512;;150;170\ntreino;2026-12-16 08:30;Corrida;30;0.9;;150;170', HOJE);
+  assert.deepEqual(T.treinos.map(t => t.kcal), [9, 1]);
+});
+
+test('calorias "1.702" (ambíguo): decide pelo texto inteiro e avisa na prévia', () => {
+  // vírgula decimal em outras linhas: o ponto é milhar
+  const A = I.ler('repouso;17/12/2026;1.702\npeso;17/12/2026;82,4', HOJE);
+  assert.equal(A.dias['2026-12-17'].kcalRep, 1702);
+  assert.deepEqual(A.ambiguos, { n: 1, ex: [{ texto: '1.702', v: 1702 }], ponto: 'mil', motivo: 'virgula', pista: '82,4' });
+  // ponto decimal em outras linhas (inclusive "0.512"): o ponto é decimal
+  const B = I.ler('ativas;17/12/2026;1.702\nativas;16/12/2026;0.512\nativas;15/12/2026;540.25', HOJE);
+  assert.equal(B.dias['2026-12-17'].mov, 2);
+  assert.equal(B.ambiguos.ponto, 'dec');
+  // sem pista: padrão brasileiro (milhar), também avisado; passos não servem de pista
+  const C = I.ler('repouso;17/12/2026;1.702\npassos;17/12/2026;9.120\nativas;17/12/2026;540', HOJE);
+  assert.equal(C.dias['2026-12-17'].kcalRep, 1702);
+  assert.equal(C.ambiguos.motivo, 'padrao');
+  // texto com vírgula e ponto decimais misturados
+  assert.equal(I.ler('repouso;17/12/2026;1.702\npeso;17/12/2026;82,4\nativas;16/12/2026;540.5', HOJE).ambiguos.motivo, 'misto');
+  // CSV também: ";" com vírgula decimal → milhar; Health Auto Export com ponto decimal → decimal
+  const D = I.ler('Data;Calorias em repouso;Peso\n17/12/2026;1.702;82,4', HOJE);
+  assert.equal(D.dias['2026-12-17'].kcalRep, 1702); assert.equal(D.ambiguos.ponto, 'mil');
+  const E = I.ler('Workout Type,Start,Duration,Active Energy (kcal),Avg Heart Rate (count/min)\nYoga,2026-12-16 07:00,40,1.702,98.5', HOJE);
+  assert.equal(E.treinos[0].kcal, 2); assert.equal(E.ambiguos.ponto, 'dec');
+});
