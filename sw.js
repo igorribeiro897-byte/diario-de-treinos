@@ -1,9 +1,15 @@
 /* Service worker do Diário de treinos.
+   Este app divide a origem (github.io) com outros apps, como o minhas-financas.
+   Por isso: todo cache daqui começa com PREFIX, só caches com esse prefixo são apagados,
+   e os arquivos são buscados apenas nos caches deste app, nunca em caches.match global.
+
    A cada nova versão do app, mude VERSION (aqui e em APP_VERSION no index.html):
    é a mudança deste arquivo que faz o navegador baixar a versão nova e mostrar o aviso. */
-const VERSION = '2026.12.18-1';
-const CACHE = 'diario-treinos-app-' + VERSION;
-const FONTS = 'diario-treinos-fontes';
+const VERSION = '2026.12.18-2';
+const PREFIX = 'diario-treinos-';
+const CACHE = PREFIX + 'app-' + VERSION;
+const FONTS = PREFIX + 'fontes';
+const KEEP = [CACHE, FONTS];
 const SHELL = [
   './',
   './index.html',
@@ -26,10 +32,15 @@ self.addEventListener('message', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('diario-treinos-app-') && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(
+        keys.filter(k => k.startsWith(PREFIX) && !KEEP.includes(k)).map(k => caches.delete(k))
+      ))
       .then(() => self.clients.claim())
   );
 });
+
+// Busca só no cache deste app (nunca caches.match global, que veria os caches de outros apps da origem).
+const fromApp = (req, opts) => caches.open(CACHE).then(c => c.match(req, opts));
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -38,10 +49,10 @@ self.addEventListener('fetch', e => {
 
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
-      e.respondWith(caches.match('./index.html').then(hit => hit || fetch(req)));
+      e.respondWith(fromApp('./index.html').then(hit => hit || fetch(req)));
       return;
     }
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));
+    e.respondWith(fromApp(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));
     return;
   }
 

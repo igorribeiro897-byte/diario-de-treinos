@@ -31,4 +31,4 @@ O app instalado pode ter um armazenamento separado do Safari.
 
 ## Publicar uma versão nova
 
-O service worker (`sw.js`) guarda o app para uso offline. A cada mudança, altere `VERSION` em `sw.js` e `APP_VERSION` em `index.html` (use o mesmo valor). Sem isso, quem já instalou continua vendo a versão antiga.
+O service worker (`sw.js`) guarda o app para uso offline. Todos os caches dele começam com `diario-treinos-`, e ele só apaga e consulta esses caches: outros apps na mesma origem do github.io (como o minhas-financas) não são afetados. A cada mudança, altere `VERSION` em `sw.js` e `APP_VERSION` em `index.html` (use o mesmo valor). Sem isso, quem já instalou continua vendo a versão antiga.
