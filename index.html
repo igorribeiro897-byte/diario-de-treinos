@@ -8,11 +8,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#cf3a22" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#9b2a18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15110f" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Treinos">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,15 +39,14 @@ button.ghost{background:none;border:1.5px solid var(--line)}
 button.sm{min-height:36px;padding:0 12px;font-size:14px}
 button.ic{min-width:44px;padding:0;background:none;color:var(--mute);font-size:20px;line-height:1}
 label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
-.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin-inline:auto}
 .scroll{overflow-x:auto}
-#top{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top,0px);background:var(--red);color:var(--redink);border-bottom:1px solid rgb(0 0 0/.12)}
+#top{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top,0px);background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
 #top .wrap{display:flex;align-items:center;gap:6px;padding:8px max(5vw,16px,env(safe-area-inset-right,0px)) 8px max(5vw,16px,env(safe-area-inset-left,0px));max-width:none}
 #top b{font-family:"Barlow Condensed";font-size:24px;font-weight:800;margin-right:auto;white-space:nowrap}
 #top .scroll{display:flex;gap:2px}
 #top a{flex:none;color:inherit;text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:600;opacity:.85}
-#top a[aria-current]{background:rgb(255 255 255/.2);opacity:1}
+#top a[aria-current]{background:var(--card);color:var(--redtxt);opacity:1}
 #top .gear{display:none}
 .tabbar{display:none}
 .tabbar svg,#top .gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -64,9 +63,6 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
 main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 #toast,#upd{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
 }
-.hero{background:var(--red);color:var(--redink)}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,48px);align-items:center}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
 .hero p{margin:10px 0 0;opacity:.92}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin:24px 0}
 .figs div{border-top:2px solid rgb(255 255 255/.45);padding-top:8px}
@@ -75,8 +71,6 @@ main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 .figs small{font-size:14px;opacity:.9;margin-left:4px}
 .hero button.pri{background:#fff;color:#a52a15}
 .hero button.ghost{border-color:rgb(255 255 255/.5);color:#fff}
-.panel{background:var(--bg);color:var(--ink);border-radius:18px;padding:16px 16px 10px}
-.panel header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 14px}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute);margin:6px 0 2px}
 .key i,.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 svg.ch{display:block;width:100%;height:240px;overflow:visible}
@@ -122,8 +116,7 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:14px;color:var(--mute);font-weight:600}
 .empty{padding:28px;border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--mute)}
 .empty p{margin:0 0 12px}
-.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:12px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:20px}
-.hero .note{background:rgb(0 0 0/.15);color:#fff}
+.note{font-size:14px;color:var(--mute);background:var(--card);border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin:0}
 .awtag{font-size:12px;font-weight:600;color:#fa114f;border:1px solid #fa114f55;border-radius:99px;padding:1px 8px}
 button.lnk{background:none;border:0;padding:0;color:var(--acc);text-decoration:underline;font:inherit;cursor:pointer;min-height:0}
 .ipsum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}.ipsum b{font-size:20px}
@@ -136,7 +129,6 @@ button.lnk{background:none;border:0;padding:0;color:var(--acc);text-decoration:u
 .ipign{font-size:13px;padding-left:18px}.ipign code{word-break:break-all}
 pre.fmt{background:var(--card);border-radius:10px;padding:10px;font-size:13px;overflow:auto;margin:0;white-space:pre}
 .help{display:grid;gap:10px;font-size:15px;line-height:1.45}.help h3{margin:10px 0 0}.help ol,.help ul{margin:0;padding-left:20px;display:grid;gap:6px}.help p{margin:0}
-.dband{padding-top:28px;padding-bottom:28px}
 .dtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.dtop h2{margin:0}
 .dprot{margin:10px 0 6px;font-size:16px}.dprot b{font:800 34px/1 "Barlow Condensed",sans-serif;margin-right:4px}
 .dbar{height:10px;border-radius:99px;background:var(--card);overflow:hidden;max-width:560px}.dbar i{display:block;height:100%;background:var(--acc);border-radius:99px}
@@ -153,8 +145,6 @@ details.ajuda p{margin:6px 0 12px;line-height:1.5}
 .wtl .wtd{font-weight:600;min-width:110px}.wtl .wtv{color:var(--mute);font-size:15px}
 .dfr{display:flex;gap:8px;align-items:center;margin-top:10px}.dfr .dfav{margin:0;flex:1;min-width:0}
 .dfr>button.add{flex:0 0 auto;background:var(--ink);color:var(--bg);border:1.5px solid var(--ink);padding:0 14px;font-size:15px}
-#v-inicio:not([hidden]){display:flex;flex-direction:column}
-@media (max-width:760px){.dband{order:-1;padding-top:20px;padding-bottom:20px}}
 .dfav button[aria-pressed=true],.dtog[aria-pressed=true]{border-color:var(--acc);background:light-dark(#e8ecf8,#1d2547);color:var(--acc)}
 .dseg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;max-width:560px}
 .dseg button{border:1.5px solid var(--line);background:var(--bg);padding:0 6px;font-size:15px;border-radius:12px}
@@ -168,7 +158,6 @@ details.ajuda p{margin:6px 0 12px;line-height:1.5}
 table.dt{width:100%;border-collapse:collapse;font-size:14px}table.dt th,table.dt td{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
 .dml{display:grid;grid-template-columns:1fr 90px 44px;gap:6px;align-items:center}
 .hnote{background:light-dark(#fff6e5,#33270f);border-radius:10px;padding:8px 12px;font-size:14px}
-.hero .note button{background:#fff;color:#a52a15}
 .exchip{display:inline-block;font-size:13px;font-weight:600;line-height:1.4;padding:0 8px;border:1px dashed var(--mute);border-radius:99px;color:var(--mute);margin-left:6px;vertical-align:1px}
 .chk{display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:15px;font-weight:500}
 .chk input{width:22px;height:22px;min-height:0;margin:1px 0 0;flex:none;accent-color:var(--red)}
@@ -257,6 +246,44 @@ details.more[open]>summary{margin-bottom:10px}
 .zones .bar{margin:0;height:16px;border-radius:5px}.zones .bar i{border-radius:5px}
 .zones .m span:last-child{color:var(--mute);font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
+/* ---------- cartões (mesmo desenho do app minhas-financas: .hero e .card) ---------- */
+[hidden]{display:none!important}
+.page{max-width:1180px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.ptop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.ptop h1{font-size:clamp(30px,7vw,40px);margin:0}
+.page>.sub{margin:-6px 0 0}.back{margin:0}
+#exNote,#bkNote{display:grid;gap:8px}#exNote:empty,#bkNote:empty,#wtConv:empty{display:none}
+.cards{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards>.full,.cards.one>*{grid-column:1/-1}}
+.card{border:1.5px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0;background:var(--bg)}
+.card:empty{display:none}
+.card-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 10px}
+.card h2,.card-h h2{font-size:20px;font-weight:800;margin:0;line-height:1.15}
+.card h3{font-size:18px;margin:4px 0 0}
+.card .sub,.card p{margin:0}.card .sub:empty{display:none}
+.card .figs{margin:0}
+.card .empty{border:0;padding:8px 0}
+.card .wgrid{grid-template-columns:minmax(0,1fr);gap:16px;margin:0}
+.card .modl .m:last-child,.card .goal:last-child{border-bottom:0}
+.card .ipav{margin:0}
+.clink{font-size:15px}
+.note button{background:var(--bg);border:1.5px solid var(--line);color:var(--ink)}.note button.pri{background:var(--red);border-color:var(--red);color:var(--redink)}
+.hero{background:var(--red);color:var(--redink);border-radius:20px;padding:22px 20px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "figs" "why" "btn"}
+.hhead{grid-area:head}.hero .figs{grid-area:figs;margin:0}.hero #wWhy{grid-area:why}.hero .hbtn{grid-area:btn}
+.hero #wWhy:empty{display:none}.hero .why{margin:0}.hero .wcap{margin:0}
+.hero .figs div{border-top:1px solid rgb(255 255 255/.4)}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-areas:"head figs" "why figs" "btn figs";padding:28px;align-items:start}}
+.rcard{border-radius:18px}
+.slist{display:grid;gap:16px}
+.slist .s{border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.slist .wk{margin:8px 0 -6px;border-bottom:0;padding-bottom:0}
+.slist .wk:first-child{margin-top:0}
+#lastSess .s{border:0;padding:0}
+.hist-f .filters{margin:0}
+.wsl{margin:0}.wsl>div{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}.wsl>div:last-child{border-bottom:0}
+.ddias{gap:0}.ddias>div{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}.ddias>div:last-child{border-bottom:0}
+details.ajuda{margin-top:8px}
+
 section[hidden]{display:none}
 main{padding-bottom:72px}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -269,97 +296,107 @@ main{padding-bottom:72px}
 </div><a href="#ajustes" class="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg>Ajustes</a></div></nav>
 
 <main id="main">
-<section id="v-inicio">
-  <div class="hero band"><div class="wrap">
-    <div>
-      <div id="exNote"></div>
-      <p class="eyebrow">Emagrecimento</p>
-      <div id="wHead"></div>
-      <div class="figs" id="figs"></div>
-      <div id="wWhy"></div>
-      <div class="row"><button class="pri" data-a="peso">Peso de hoje</button><button class="ghost" data-a="new-sess">Registrar treino</button><button class="ghost" data-a="paste-watch">Colar do Watch</button></div>
-    </div>
-    <div class="panel">
-      <header><h3>Peso</h3><span class="seg" id="wRange" role="group" aria-label="Período do gráfico"><button type="button" data-r="30">30d</button><button type="button" data-r="90">90d</button><button type="button" data-r="365">1 ano</button></span></header>
+<section id="v-inicio"><div class="page">
+  <div id="exNote"></div>
+  <div class="hero">
+    <div class="hhead"><p class="eyebrow">Emagrecimento</p><div id="wHead"></div></div>
+    <div class="figs" id="figs"></div>
+    <div id="wWhy"></div>
+    <div class="row hbtn"><button class="pri" data-a="peso">Peso de hoje</button><button class="ghost" data-a="new-sess">Registrar treino</button><button class="ghost" data-a="paste-watch">Colar do Watch</button></div>
+  </div>
+  <div class="cards">
+    <div class="card" id="dietaCard"></div>
+    <div class="card">
+      <div class="card-h"><h2>Peso</h2><span class="seg" id="wRange" role="group" aria-label="Período do gráfico"><button type="button" data-r="30">30d</button><button type="button" data-r="90">90d</button><button type="button" data-r="365">1 ano</button></span></div>
       <svg class="ch tall" id="chPeso" data-chart="peso" role="img" aria-label="Pesagens e média móvel de 7 dias"></svg>
       <p class="key" id="pesoKey"><span><i class="pt"></i>Pesagens</span><span><i style="background:var(--acc)"></i>Média de 7 dias</span><span id="pesoMeta" hidden><i class="gl"></i>Meta</span></p>
     </div>
-  </div></div>
-  <div class="band dband"><div class="wrap" id="dietaCard"></div></div>
-  <div class="band"><div class="wrap grid2">
-    <div>
-      <h2>Composição corporal</h2>
-      <p class="sub" id="compSub" style="margin-top:0"></p>
+    <div class="card">
+      <div class="card-h"><h2>Composição corporal</h2><button class="sm ghost" data-a="new-med">Anotar medidas</button></div>
+      <p class="sub" id="compSub"></p>
       <div class="figs wf" id="compFigs"></div>
       <p class="sub" id="compNote"></p>
-      <div class="row"><button class="ghost" data-a="new-med">Anotar medidas</button><a href="#evolucao">Ver evolução</a></div>
+      <p class="clink"><a href="#evolucao">Ver evolução</a></p>
     </div>
-    <div>
-      <h2>Esta semana</h2>
+    <div class="card">
+      <div class="card-h"><h2>Esta semana</h2></div>
       <div class="figs wf" id="weekFigs"></div>
       <div id="homeGoals"></div>
-      <h2 style="margin-top:32px">Último treino</h2>
-      <div id="lastSess"></div>
-      <p><a href="#treinos">Ver todos os treinos</a></p>
     </div>
-  </div></div>
-</section>
+    <div class="card">
+      <div class="card-h"><h2>Último treino</h2><a href="#treinos">Ver todos</a></div>
+      <div id="lastSess"></div>
+    </div>
+  </div>
+</div></section>
 
-<section id="v-treinos" hidden><div class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Treinos</h2><button class="pri" data-a="new-sess">Registrar treino</button></div>
-  <p class="sub" id="tSub" style="margin:10px 0 0"></p>
-  <div class="grid2" style="margin-top:18px">
-    <div>
-      <header class="row" style="justify-content:space-between"><h3 style="margin:0">Minutos por semana</h3><span class="key" id="key"></span></header>
+<section id="v-treinos" hidden><div class="page">
+  <div class="ptop"><h1>Treinos</h1><button class="pri" data-a="new-sess">Registrar treino</button></div>
+  <p class="sub" id="tSub"></p>
+  <div class="cards">
+    <div class="card">
+      <div class="card-h"><h2>Minutos por semana</h2><span class="key" id="key"></span></div>
       <svg class="ch tall" id="chWeeks" data-chart="weeks" role="img" aria-label="Minutos de treino por semana nas últimas 12 semanas"></svg>
       <p class="sub" id="barInfo"></p>
     </div>
-    <div>
-      <h3 style="margin:0 0 6px">Por modalidade</h3>
-      <p class="sub" style="margin-top:0">Últimos 30 dias, em minutos</p>
+    <div class="card">
+      <div class="card-h"><h2>Por modalidade</h2></div>
+      <p class="sub">Últimos 30 dias, em minutos</p>
       <div class="mods" id="modBars"></div>
     </div>
   </div>
-  <h3 style="margin-top:36px">Histórico</h3>
-  <div class="filters">
-    <label>Modalidade<select id="fMod"></select></label>
-    <label>Buscar<input id="fBusca" type="search" placeholder="Exercício, WOD ou anotação"></label>
+  <div class="card hist-f">
+    <div class="card-h"><h2>Histórico</h2></div>
+    <div class="filters">
+      <label>Modalidade<select id="fMod"></select></label>
+      <label>Buscar<input id="fBusca" type="search" placeholder="Exercício, WOD ou anotação"></label>
+    </div>
   </div>
-  <div id="lista"></div>
-</div></div></section>
+  <div id="lista" class="slist"></div>
+</div></section>
 
-<section id="v-evolucao" hidden><div class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Evolução</h2><button class="pri" data-a="new-med">Anotar medidas</button></div>
-  <div class="row" style="margin:12px 0 8px"><select id="selMed2" aria-label="Medida exibida" style="width:auto"></select><span class="sub" id="medDelta2" style="margin:0"></span></div>
-  <svg class="ch tall" data-chart="med2" role="img" aria-label="Evolução da medida selecionada"></svg>
-  <div class="scroll" style="margin-top:24px"><table class="stack" id="tMed"></table></div>
+<section id="v-evolucao" hidden><div class="page">
+  <div class="ptop"><h1>Evolução</h1><button class="pri" data-a="new-med">Anotar medidas</button></div>
+  <div class="cards one">
+    <div class="card">
+      <div class="card-h"><h2>Medida</h2><select id="selMed2" aria-label="Medida exibida" style="width:auto"></select></div>
+      <p class="sub" id="medDelta2"></p>
+      <svg class="ch tall" data-chart="med2" role="img" aria-label="Evolução da medida selecionada"></svg>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Anotações</h2></div>
+      <div class="scroll"><table class="stack" id="tMed"></table></div>
+    </div>
+  </div>
   <details class="ajuda"><summary>Ajuda</summary><p>Medidas corporais ao longo do tempo: escolha a medida acima do gráfico. As metas de medida ficam em Ajustes.</p></details>
-</div></div></section>
+</div></section>
 
-
-<section id="v-watch" hidden><div class="band"><div class="wrap">
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Apple Watch</h2><div class="row"><button class="pri" data-a="paste-watch">Colar do Watch</button><button class="ghost" data-a="imp-watch">Importar arquivo</button><button class="ghost" data-a="new-watch">Anotar dia</button></div></div>
-  <p class="sub" id="wAtalhoCurto" style="margin:4px 0 0"><button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
+<section id="v-watch" hidden><div class="page">
+  <div class="ptop"><h1>Apple Watch</h1><div class="row"><button class="pri" data-a="paste-watch">Colar do Watch</button><button class="ghost" data-a="imp-watch">Importar arquivo</button><button class="ghost" data-a="new-watch">Anotar dia</button></div></div>
+  <p class="sub" id="wAtalhoCurto"><button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
   <div id="wsTreinos" hidden>
-    <div class="figs wf" id="wtFigs"></div>
     <div id="wtConv"></div>
-    <div id="wtSoltas"></div>
-    <h3>Treinos dos últimos 14 dias</h3>
-    <div class="wtl" id="wtLista"></div>
+    <div class="cards">
+      <div class="card"><div class="card-h"><h2>Últimos 7 dias</h2></div><div class="figs wf" id="wtFigs"></div></div>
+      <div class="card" id="wtSoltas"></div>
+      <div class="card"><div class="card-h"><h2>Treinos dos últimos 14 dias</h2></div><div class="wtl" id="wtLista"></div></div>
+    </div>
   </div>
-  <div class="wgrid" id="wsAneis">
+  <div class="cards" id="wsAneis">
     <div class="rcard" id="ringCard"></div>
-    <div>
+    <div class="card">
+      <div class="card-h"><h2>Resumo</h2></div>
       <div class="figs wf" id="wFigs"></div>
       <h3>Movimento nos últimos 30 dias</h3>
       <svg class="ch" data-chart="wbars" role="img" aria-label="Calorias de movimento por dia nos últimos 30 dias"></svg>
-      <p class="sub" style="margin:6px 0 0;font-size:14px">Barra cheia: anel de Movimento fechado. Bolinha verde: os três anéis fechados.</p>
+      <p class="sub">Barra cheia: anel de Movimento fechado. Bolinha verde: os três anéis fechados.</p>
     </div>
   </div>
-  <div style="margin-top:40px" id="wsKcal">
-    <h2>Calorias</h2>
-    <p class="sub" style="margin-top:-6px">Ativas são as do anel de Movimento; em repouso é o que o corpo gasta parado. No app Fitness, toque no anel de Movimento; no app Saúde, veja Energia ativa e Energia em repouso.</p>
-    <div class="wgrid" style="margin-top:0">
+  <div class="cards">
+    <div class="card" id="wsKcal">
+      <div class="card-h"><h2>Calorias</h2></div>
+      <p class="sub">Ativas são as do anel de Movimento; em repouso é o que o corpo gasta parado. No app Fitness, toque no anel de Movimento; no app Saúde, veja Energia ativa e Energia em repouso.</p>
+      <div class="wgrid" style="margin-top:0">
       <div class="figs wf" id="kFigs" style="margin:0"></div>
       <div>
         <h3>Gasto diário nos últimos 30 dias</h3>
@@ -368,11 +405,11 @@ main{padding-bottom:72px}
         <p id="kInfo" class="sub" style="margin:6px 0 0;font-size:14px"></p>
       </div>
     </div>
-  </div>
-  <div style="margin-top:40px" id="wsFC">
-    <h2>Frequência cardíaca</h2>
-    <p class="sub" style="margin-top:-6px">No app Saúde, em Coração: frequência cardíaca, em repouso, média caminhando, variabilidade e recuperação. As zonas de cada treino aparecem no resumo do treino, no app Fitness.</p>
-    <div class="wgrid" style="margin-top:0">
+    </div>
+    <div class="card" id="wsFC">
+      <div class="card-h"><h2>Frequência cardíaca</h2></div>
+      <p class="sub">No app Saúde, em Coração: frequência cardíaca, em repouso, média caminhando, variabilidade e recuperação. As zonas de cada treino aparecem no resumo do treino, no app Fitness.</p>
+      <div class="wgrid" style="margin-top:0">
       <div>
         <div class="figs wf" id="hFigs" style="margin:0 0 22px"></div>
         <h3>Zonas nos treinos</h3>
@@ -386,11 +423,11 @@ main{padding-bottom:72px}
         <p id="hInfo" class="sub" style="margin:6px 0 0;font-size:14px"></p>
       </div>
     </div>
-  </div>
-  <div style="margin-top:40px" id="wsSono">
-    <h2>Sono</h2>
-    <p class="sub" style="margin-top:-6px">Cada noite fica na data em que você acordou, como no app Saúde.</p>
-    <div class="wgrid" style="margin-top:0">
+    </div>
+    <div class="card" id="wsSono">
+      <div class="card-h"><h2>Sono</h2></div>
+      <p class="sub">Cada noite fica na data em que você acordou, como no app Saúde.</p>
+      <div class="wgrid" style="margin-top:0">
       <div class="figs wf" id="sFigs" style="margin:0"></div>
       <div>
         <h3>Últimas 14 noites</h3>
@@ -399,57 +436,59 @@ main{padding-bottom:72px}
         <p id="sInfo" class="sub" style="margin:6px 0 0;font-size:14px"></p>
       </div>
     </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Tendência</h2><select id="selW" aria-label="Dado exibido" style="width:auto"></select></div>
+      <p class="sub" id="wDelta"></p>
+      <svg class="ch" data-chart="wline" role="img" aria-label="Evolução do dado selecionado do Apple Watch"></svg>
+    </div>
+    <div class="card full">
+      <div class="card-h"><h2>Dias anotados</h2></div>
+      <div class="scroll"><table class="stack" id="tWatch"></table></div>
+      <p class="sub" id="tWatchMore"></p>
+    </div>
   </div>
-  <div style="margin-top:40px">
-    <h2>Tendência</h2>
-    <div class="row" style="margin:-4px 0 8px"><select id="selW" aria-label="Dado exibido" style="width:auto"></select><span class="sub" id="wDelta" style="margin:0"></span></div>
-    <svg class="ch" data-chart="wline" role="img" aria-label="Evolução do dado selecionado do Apple Watch"></svg>
-  </div>
-  <h2 style="margin-top:40px">Dias anotados</h2>
-  <div class="scroll"><table class="stack" id="tWatch"></table></div>
-  <p class="sub" id="tWatchMore" style="margin-top:10px"></p>
   <details class="ajuda"><summary>Ajuda</summary>
     <p>Com um atalho do iPhone, os últimos 7 dias do app Saúde entram aqui com um toque. <button class="lnk" data-a="watch-ajuda">Como criar o atalho</button></p>
     <p id="wIntro">No iPhone, abra o app Fitness e toque nos anéis do dia para ver Movimento, Exercício, Em pé, passos e distância. A FC em repouso e o VO₂ máx. ficam no app Saúde, em Coração. Os detalhes de cada treino (calorias e FC média) entram no próprio registro do treino.</p>
     <p id="wIntroSo" hidden>Modo “Watch só nos treinos” (em Ajustes): passos do iPhone e kcal e FC de cada treino. Anéis, sono, FC em repouso, VFC, VO₂ máx. e calorias do dia continuam guardados e voltam ao desligar a opção.</p>
   </details>
-</div></div></section>
+</div></section>
 
-<section id="v-dieta" hidden><div class="band"><div class="wrap">
-  <p style="margin:0 0 8px"><a href="#inicio">← Início</a></p>
-  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0;font-size:clamp(32px,5vw,44px)">Dieta</h2><div class="row"><button class="pri" data-a="d-prot">+ proteína</button><button class="ghost" data-a="go-dieta-ajustes">Ajustes da dieta</button></div></div>
-  <div class="figs wf" id="dFigs"></div>
-  <p class="sub" id="dNote" style="max-width:760px"></p>
-  <div class="grid2" style="margin-top:24px">
-    <div><h3>Aderência nos últimos 30 dias</h3><div id="dAder"></div></div>
-    <div><h3>Por semana</h3><div id="dSem"></div>
-      <p class="sub" style="font-size:14px">Proteína e aderência aparecem ao lado do peso médio só para comparar. Isso não mostra o que causou o quê.</p></div>
+<section id="v-dieta" hidden><div class="page">
+  <p class="back"><a href="#inicio">← Início</a></p>
+  <div class="ptop"><h1>Dieta</h1><div class="row"><button class="pri" data-a="d-prot">+ proteína</button><button class="ghost" data-a="go-dieta-ajustes">Ajustes da dieta</button></div></div>
+  <div class="cards">
+    <div class="card full"><div class="card-h"><h2>Proteína</h2></div><div class="figs wf" id="dFigs"></div><p class="sub" id="dNote"></p></div>
+    <div class="card"><div class="card-h"><h2>Aderência nos últimos 30 dias</h2></div><div id="dAder"></div></div>
+    <div class="card"><div class="card-h"><h2>Por semana</h2></div><div id="dSem"></div>
+      <p class="sub">Proteína e aderência aparecem ao lado do peso médio só para comparar. Isso não mostra o que causou o quê.</p></div>
+    <div class="card full"><div class="card-h"><h2>Dias</h2></div><div id="dDias" class="ddias"></div></div>
   </div>
-  <h3 style="margin-top:32px">Dias</h3>
-  <div id="dDias" class="ddias"></div>
   <details class="ajuda"><summary>Ajuda</summary><p>Dia sem refeição lançada conta como “sem dados”, não como zero; as médias usam só os dias com registro. Toque em Editar num dia para corrigir refeições, aderência, plantão, suplementos e água.</p></details>
-</div></div></section>
+</div></section>
 
-<section id="v-ajustes" hidden><div class="band"><div class="wrap">
-  <h2 style="font-size:clamp(32px,5vw,44px)">Ajustes</h2>
+<section id="v-ajustes" hidden><div class="page">
+  <div class="ptop"><h1>Ajustes</h1></div>
   <div id="bkNote"></div>
-  <div id="secMetas">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Metas</h2><button class="pri" data-a="new-meta">Nova meta</button></div>
-    <p class="sub" style="margin-top:8px">Metas semanais contam de segunda a domingo. Metas de medida comparam a última anotação com o valor de quando a meta foi criada.</p>
-    <div id="goalList" style="max-width:760px"></div>
-  </div>
-  <div class="grid2" style="margin-top:48px">
-    <div>
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Modalidades</h2><button class="pri" data-a="new-mod">Nova modalidade</button></div>
+  <div class="cards">
+    <div class="card full" id="secMetas">
+      <div class="card-h"><h2>Metas</h2><button class="sm pri" data-a="new-meta">Nova meta</button></div>
+      <p class="sub">Metas semanais contam de segunda a domingo. Metas de medida comparam a última anotação com o valor de quando a meta foi criada.</p>
+      <div id="goalList"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Modalidades</h2><button class="sm pri" data-a="new-mod">Nova modalidade</button></div>
       <div class="modl" id="modList"></div>
       <div id="mapaBox"></div>
-      <div class="row" style="justify-content:space-between;margin:36px 0 10px"><h2 style="margin:0">Modelos de treino</h2><button class="pri" data-a="new-modelo">Novo modelo</button></div>
-      <p class="sub" style="margin-top:0">Treinos de musculação salvos (A, B, C…) com exercícios, séries, repetições e carga. Toque no modelo ao registrar o treino.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>Modelos de treino</h2><button class="sm pri" data-a="new-modelo">Novo modelo</button></div>
+      <p class="sub">Treinos de musculação salvos (A, B, C…) com exercícios, séries, repetições e carga. Toque no modelo ao registrar o treino.</p>
       <div class="modl" id="modeloList"></div>
     </div>
-    <div id="secDados">
-      <div id="secDieta" style="margin-bottom:40px">
-        <h2>Dieta</h2>
+    <div class="card" id="secDieta">
+      <div class="card-h"><h2>Dieta</h2></div>
         <div id="dAjMeta"></div>
         <div class="row" style="justify-content:space-between;margin:24px 0 8px"><h3 style="margin:0">Favoritos</h3><button class="sm pri" data-a="d-new-fav">Novo favorito</button></div>
         <p class="sub" style="margin-top:0;font-size:14px">Nome e gramas de proteína, como “Whey” ou “Marmita”. Um toque no Início lança uma porção. Mudar um favorito não muda as refeições já lançadas.</p>
@@ -460,13 +499,14 @@ main{padding-bottom:72px}
         <label class="chk" style="margin-top:20px"><input type="checkbox" id="dAguaOn"><span>Mostrar água no Início (botões de +300 e +500 ml)</span></label>
         <label style="margin-top:20px">Plano alimentar (cole aqui o plano da sua nutricionista)<textarea id="dPlanoTxt" rows="6" placeholder="Café da manhã: …"></textarea></label>
         <div class="row" style="margin-top:8px"><button class="sm pri" data-a="d-save-plano">Salvar plano</button><span class="sub" id="dPlanoMsg" style="margin:0"></span></div>
-      </div>
-      <div id="secWatchAj" style="margin-bottom:40px">
-        <h2>Apple Watch</h2>
+    </div>
+    <div class="card" id="secWatchAj">
+      <div class="card-h"><h2>Apple Watch</h2></div>
         <label class="chk"><input type="checkbox" id="wSoTreinos"><span><b>Uso o Watch só nos treinos.</b> As kcal ativas do atalho (por hora) viram kcal de treino, e a aba Watch mostra só passos e kcal e FC por treino. Nada é apagado: ao desligar, anéis, sono e o resto voltam. Vale nos dois aparelhos.</span></label>
         <div id="wConvAj"></div>
-      </div>
-      <h2>Seus dados</h2>
+    </div>
+    <div class="card" id="secDados">
+      <div class="card-h"><h2>Seus dados</h2></div>
       <p class="sub" style="margin-top:0">Tudo fica salvo só neste aparelho, neste navegador. Guarde um backup em arquivo de vez em quando: limpar os dados do navegador apaga o histórico.</p>
       <p class="hint" id="bkStatus"></p>
       <div class="row" style="margin-top:12px"><button class="pri" data-a="backup">Salvar backup (.json)</button><button class="ghost" data-a="backup-dl">Só baixar o arquivo</button></div>
@@ -481,18 +521,16 @@ main{padding-bottom:72px}
       </details>
       <div class="row" style="margin-top:28px"><button class="ghost" data-a="wipe">Apagar todos os dados</button></div>
     </div>
-  </div>
-  <div id="secSync" style="margin-top:48px;max-width:760px">
-    <h2>Sincronizar entre aparelhos</h2>
-    <p class="sub" style="margin-top:0">Opcional. Sem entrar, o app continua funcionando só neste aparelho, com ou sem internet.</p>
-    <p class="hint" id="syncState" role="status"></p>
-    <div class="row" id="syncBtns" style="margin-top:12px"></div>
-    <p class="sub">Treinos, medidas, metas, modalidades e dias do Apple Watch são criptografados <b>neste aparelho</b> com uma frase-senha sua antes de irem para a nuvem; nem o Supabase consegue lê-los. Itens de exemplo, preferências de tela e a data do último backup não sincronizam. <b>Se você esquecer a frase-senha, não há como recuperar os dados da nuvem</b>; seus backups .json continuam valendo.</p>
-  </div>
-  <div class="grid2" style="margin-top:48px">
-    <div id="secInstalar">
-      <h2>Usar como app</h2>
-      <p class="sub" id="instState" style="margin-top:0"></p>
+    <div class="card" id="secSync">
+      <div class="card-h"><h2>Sincronizar entre aparelhos</h2></div>
+      <p class="sub">Opcional. Sem entrar, o app continua funcionando só neste aparelho, com ou sem internet.</p>
+      <p class="hint" id="syncState" role="status"></p>
+      <div class="row" id="syncBtns"></div>
+      <p class="sub">Treinos, medidas, metas, modalidades e dias do Apple Watch são criptografados <b>neste aparelho</b> com uma frase-senha sua antes de irem para a nuvem; nem o Supabase consegue lê-los. Itens de exemplo, preferências de tela e a data do último backup não sincronizam. <b>Se você esquecer a frase-senha, não há como recuperar os dados da nuvem</b>; seus backups .json continuam valendo.</p>
+    </div>
+    <div class="card" id="secInstalar">
+      <div class="card-h"><h2>Usar como app</h2></div>
+      <p class="sub" id="instState"></p>
       <ol class="steps">
         <li><b>Antes de instalar, salve um backup aqui</b> e guarde o arquivo (por exemplo, em Arquivos ou no iCloud Drive).</li>
         <li>No Safari do iPhone, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. No Android ou no computador, use <b>Instalar app</b> no menu do navegador.</li>
@@ -500,14 +538,14 @@ main{padding-bottom:72px}
       </ol>
       <p class="hint">No iPhone, o app instalado pode guardar os dados separado do Safari: os registros não passam sozinhos de um para o outro. Depois de instalar, use sempre o app da Tela de Início.</p>
     </div>
-    <div>
-      <h2>Sobre</h2>
-      <p style="margin-top:0">Versão do app: <b id="appVer"></b></p>
+    <div class="card">
+      <div class="card-h"><h2>Sobre</h2></div>
+      <p>Versão do app: <b id="appVer"></b></p>
       <p class="sub">Depois de aberto uma vez, funciona sem internet. Quando sair uma versão nova, aparece um aviso para atualizar; seus dados não mudam.</p>
-      <div class="row"><button class="ghost" data-a="check-upd">Procurar atualização</button><span class="sub" id="updMsg" style="margin:0"></span></div>
+      <div class="row"><button class="ghost" data-a="check-upd">Procurar atualização</button><span class="sub" id="updMsg"></span></div>
     </div>
   </div>
-</div></div></section>
+</div></section>
 </main>
 
 <button class="pri fab" data-a="new-sess">+ Treino</button>
